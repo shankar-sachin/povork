@@ -17,7 +17,7 @@
 //   ~ /regex/ > cmd              run cmd only if the last output matched (optional step)
 //   % row 7                      mark a progression-table row reached (docs/PROGRESSION.md)
 //
-// Usage: node tests/run.js [script names...] [--verbose] [--transcript out.txt]
+// Usage: node tests/run.js [script names...] [--verbose] [--transcript out.txt] [--seed N]
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -29,8 +29,10 @@ const story = fs.readFileSync(path.join(root, 'story', 'zork1.z3'));
 const args = process.argv.slice(2);
 const verbose = args.includes('--verbose');
 const tIdx = args.indexOf('--transcript');
+const sIdx = args.indexOf('--seed');
+const seedOverride = sIdx >= 0 ? parseInt(args[sIdx + 1], 10) : null;
 const transcriptPath = tIdx >= 0 ? args[tIdx + 1] : null;
-const names = args.filter((a, i) => !a.startsWith('--') && i !== tIdx + 1);
+const names = args.filter((a, i) => !a.startsWith('--') && i !== tIdx + 1 && i !== sIdx + 1);
 
 const dir = path.join(__dirname, 'scripts');
 const scripts = (names.length ? names.map((n) => (n.endsWith('.txt') ? n : n + '.txt')) : fs.readdirSync(dir).filter((f) => f.endsWith('.txt')).sort());
@@ -82,6 +84,7 @@ function runScript(file) {
   let seed = 1;
   const seedLine = lines.find((l) => l.startsWith('@seed'));
   if (seedLine) seed = parseInt(seedLine.split(/\s+/)[1], 10);
+  if (seedOverride !== null) seed = seedOverride;
   const saves = {};
   const zm = new ZMachine(story, {
     seed,

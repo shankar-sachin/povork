@@ -1,5 +1,5 @@
 # Full game, start to finish, on one fixed seed. Checks every puzzle row in docs/PROGRESSION.md.
-@seed 7
+@seed 1
 = West of House
 > open mailbox
 ? leaflet
@@ -75,14 +75,14 @@ $ 35
 > drop screwdriver
 > drop matches
 > drop garlic
+> drop sword
 > i
 >> go Reservoir South
-*until /dry|mud|empty|trunk/ 12 > look
+*until /formerly a lake|mud pile/ 12 > look
 >> go Reservoir
 > take trunk
 ? taken
 >> go Reservoir North
-> take pump
 >> go Atlantis Room
 > take trident
 ? taken
@@ -99,3 +99,210 @@ $ 35
 ? done
 > put bar in case
 ? done
+% 9 trunk, trident and bar cased
+> take rope
+> take matches
+>> go Dome Room
+> tie rope to railing
+? rope
+> d
+= Torch Room
+> take torch
+? taken
+> turn off lamp
+> s
+= Temple
+> take bell
+>> go Altar
+> take book
+> take candles
+>> go Entrance to Hades
+> ring bell
+? bell
+> take candles
+> light match
+> light candles with match
+> read book
+? flee|retreat|banished|begone
+% 10 spirits exorcised with bell, book and candles
+>> go Land of the Dead
+> take skull
+? taken
+>> go Altar
+> drop book
+> drop candles
+> turn on lamp
+>> go Living Room
+> put skull in case
+? done
+> put torch in case
+? done
+% 11 skull and torch cased
+>> go Egyptian Room
+> take coffin
+? taken
+>> go Altar
+> pray
+= Forest
+% 12 coffin carried out by praying at the altar
+>> go Living Room
+> put coffin in case
+? done
+> open coffin
+> take sceptre
+? taken
+> put sceptre in case
+? done
+> take sceptre
+>> go End of Rainbow
+> wave sceptre
+? rainbow|solid|shimmer
+> take pot
+? taken
+% 13 sceptre waved, rainbow solid, pot of gold
+>> go Living Room
+> put pot in case
+? done
+> put sceptre in case
+? done
+> take garlic
+> take screwdriver
+> take torch
+>> go Shaft Room avoid Gas Room
+> put torch in basket
+> put screwdriver in basket
+>> go where:small pile of coal
+> take coal
+? taken
+>> go Shaft Room
+> put coal in basket
+> lower basket
+? lower
+>> go Timber Room
+> drop all
+> w
+= Drafty Room
+> take coal
+> take screwdriver
+> take torch
+> s
+= Machine Room
+> open lid
+> put coal in machine
+> close lid
+> turn switch with screwdriver
+? dazzling|whirr|buzz|light|machine
+> drop screwdriver
+> open lid
+> take diamond
+? taken
+% 14 coal pressed into a diamond
+> n
+> put torch in basket
+> put diamond in basket
+> e
+> take lamp
+> take garlic
+>> go where:sapphire-encrusted bracelet
+> take bracelet
+? taken
+>> go Shaft Room
+> raise basket
+? raise
+> take diamond
+> take torch
+>> go where:jade figurine avoid Gas Room
+> take jade
+? taken
+>> go Living Room avoid Gas Room
+> put diamond in case
+? done
+> put bracelet in case
+? done
+> put jade in case
+? done
+> put torch in case
+? done
+% 15 diamond, bracelet and jade cased
+> turn off lamp
+> drop lamp
+> drop garlic
+> take torch
+>> go Reservoir North
+> take pump
+? taken
+>> go Dam Base
+> inflate plastic with pump
+? inflat|boat
+> drop pump
+> board boat
+> launch
+*until /buoy/ 6 > wait
+> take buoy
+? taken
+*until /sandy|beach/ 6 > e
+> leave boat
+> take shovel
+? taken
+> ne
+= Sandy Cave
+*until /scarab/ 6 > dig sand with shovel
+> take scarab
+? taken
+% 16 scarab dug out of the sandy cave
+> drop shovel
+> sw
+> open buoy
+> take emerald
+? taken
+% 17 emerald from the buoy on the river
+> drop buoy
+>> go End of Rainbow
+>> go Living Room
+> put torch in case
+? done
+> put scarab in case
+? done
+> put emerald in case
+? done
+> take lamp
+> take egg
+> take sword
+> turn on lamp
+>> go Treasure Room
+? treasure room|robber|hideaway|thief
+% 18 thief's lair reached
+~ /thief|robber|bag/ > give egg to thief
+*until /thief.*(dies|breath|carcass|fog)|disappears/ 30 > kill thief with sword
+% 19 thief defeated
+> take all
+> i
+> drop stiletto
+>> go Living Room
+> put chalice in case
+? done
+> take canary
+? taken
+> put egg in case
+? done
+>> go Forest Path
+> wind canary
+? bauble|songbird|sing
+> take bauble
+? taken
+% 20 canary wound in the forest, songbird brings the bauble
+>> go Living Room
+> put canary in case
+? done
+> put bauble in case
+? done
+$ 350
+% 21 all treasures cased: 350 points
+? map|whisper|final secret
+> take map
+>> go West of House
+> sw
+= Stone Barrow
+> w
+? barrow|end|congratulations|master|adventurer
+% 22 the stone barrow: game won
