@@ -15,7 +15,7 @@
   const ease = (k) => k * k * (3 - 2 * k);
 
   const V = {
-    thiefLegs: false, // the thief floats (false) or creeps on two legs (true)
+    thiefLegs: true, // the thief creeps on two legs (true) or floats legless (false)
     seen: {}, // villains already revealed in this room (so the entrance plays once)
     fx: { fightUntil: 0, staggerUntil: {}, smoke: null },
     lastPos: {},
