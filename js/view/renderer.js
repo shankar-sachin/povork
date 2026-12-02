@@ -1352,7 +1352,7 @@
         const foe = snap.objects.some((x) => ['troll', 'thief', 'cyclops'].includes(x.name));
         if (o.name === 'sword' && (foe || this.swordGlow)) {
           // held upright in the left hand, blade catching the light
-          const m = POV.items.model('sword', 1.0, { stand: true, fit: 'max', noShadow: true, emissive: this.swordGlow ? 0x3a7aff : 0, emissiveIntensity: this.swordGlow === 2 ? 1.4 : 0.5 });
+          const m = POV.arms.sword({ held: true, noShadow: true, glow: this.swordGlow });
           m.rotation.set(0.25, 0, 0.3);
           m.position.set(-0.4, -0.95, -0.85);
           this.handGroup.add(m);

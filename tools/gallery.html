@@ -31,7 +31,8 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-    globalThis.THREE = Object.assign({}, THREE_NS, { RGBELoader, GLTFLoader, SkeletonUtils, RoundedBoxGeometry });
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    globalThis.THREE = Object.assign({}, THREE_NS, { RGBELoader, GLTFLoader, SkeletonUtils, RoundedBoxGeometry, RoomEnvironment });
     POV.resolveThree(globalThis.THREE);
   </script>
   <script src="../js/view/assets.js"></script>
@@ -40,6 +41,7 @@
   <script src="../js/view/characters.js"></script>
   <script src="../js/view/nature.js"></script>
   <script src="../js/view/props.js"></script>
+  <script src="../js/view/arms.js"></script>
   <script src="../js/view/villains.js"></script>
   <script>
   // assets.js resolves paths relative to the page; the gallery lives in tools/, so point it up a level.
@@ -67,6 +69,12 @@
       'bloody axe': { make: C.axe, dist: 2, y: 0 },
       stiletto: { make: () => { const g = C.stiletto(); g.rotation.z = -1.05; g.position.set(-0.1, 0.16, 0); return g; }, dist: 0.7, y: 0.2 },
       'loot sack': { make: C.lootSack, dist: 1.6, y: 0.1 },
+      'elvish sword': { make: () => POV.arms.sword({ held: true }), dist: 1.5, y: 0.5, lit: true },
+      'elvish sword (glowing)': { make: () => POV.arms.sword({ held: true, glow: 2 }), dist: 1.5, y: 0.5, lit: true },
+      'nasty knife': { make: POV.arms.nastyKnife, dist: 0.5, y: 0.02, top: true, lit: true },
+      'rusty knife': { make: POV.arms.rustyKnife, dist: 0.75, y: 0.02, top: true, lit: true },
+      'jewel-encrusted egg': { make: () => POV.arms.egg(), dist: 0.5, y: 0.11, lit: true },
+      'jewel-encrusted egg (open)': { make: () => POV.arms.egg({ open: true }), dist: 0.6, y: 0.11, lit: true },
     };
 
     const canvas = document.getElementById('c');
@@ -120,6 +128,8 @@
       key.intensity = dark ? 0 : stage ? 0.6 : 2.4;
       rim.intensity = dark ? 0 : 1.2;
       floor.visible = !dark;
+      // lit: metal and enamel need something to reflect
+      scene.environment = spec.lit ? (show.env ||= new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture) : null;
       document.getElementById('name').textContent = k;
       for (const b of bar.children) b.classList.toggle('on', b.dataset.k === k);
     }
@@ -141,7 +151,7 @@
     function frame(now) {
       const t = params.has('t') ? parseFloat(params.get('t')) + window.__frame / 60 : (now - t0) / 1000;
       const a = fixedAngle !== null ? fixedAngle : still ? 0.5 : t * 0.35;
-      camera.position.set(Math.sin(a) * spec.dist, spec.y + spec.dist * 0.18, Math.cos(a) * spec.dist);
+      camera.position.set(Math.sin(a) * spec.dist * (spec.top ? 0.25 : 1), spec.y + spec.dist * (spec.top ? 0.95 : 0.18), Math.cos(a) * spec.dist * (spec.top ? 0.25 : 1));
       camera.lookAt(0, spec.y, 0);
       if (POV.wind) POV.wind.value = t;
       current.userData.update && current.userData.update(t, { camera, state: spec.state || {} });

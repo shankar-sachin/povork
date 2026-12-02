@@ -35,6 +35,7 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 | `js/view/props.js` | Room dressing and object meshes (house, dam, temple, lantern, sword, trophy case, boat...). |
 | `js/view/characters.js` | The bat, spirits, songbird and grue, plus simple fallback figures for the villains. |
 | `js/view/villains.js` | The troll, thief and cyclops: black silhouettes built on the scanned, rigged body, with their own shapes, eyes, cloth and weapons. |
+| `js/view/arms.js` | The elvish sword, nasty knife, rusty knife and jewel-encrusted egg, built by hand in code from reference photos of real objects. |
 | `js/view/human.js` | Loads the rigged body and poses it in code (bones, arm aiming, props that ride on bones). |
 | `js/view/settings.js` | Graphics presets, the individual switches, hardware detection and the Auto governor. |
 | `js/view/assets.js` | Loads the CC0 texture and sky bundles from `assets/` on demand. |
