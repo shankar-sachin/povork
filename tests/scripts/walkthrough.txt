@@ -1,0 +1,101 @@
+# Full game, start to finish, on one fixed seed. Checks every puzzle row in docs/PROGRESSION.md.
+@seed 7
+= West of House
+> open mailbox
+? leaflet
+% 1 mailbox and leaflet
+> n
+> e
+> open window
+> in
+= Kitchen
+$ 10
+% 2 window into the kitchen
+> open sack
+> take garlic
+> w
+> take lamp
+> take sword
+> turn on lamp
+> e
+> u
+= Attic
+> take rope
+> d
+> w
+> move rug
+? trap door
+> open trap door
+> d
+= Cellar
+$ 35
+% 3 rug, trap door, cellar
+> n
+= The Troll Room
+*until /breath|dies|carcass|fatal|disappears/ 25 > kill troll with sword
+% 4 troll defeated
+>> go where:leather bag of coins
+> take coins
+> take key
+>> go Cyclops Room
+? cyclops
+> odysseus
+? flee|run
+% 5 cyclops scared off with the trick word
+>> go Living Room
+> open case
+> put coins in case
+? done
+> open trap door
+> d
+>> go Gallery
+> take painting
+>> go Living Room avoid Studio
+> put painting in case
+% 6 painting cased
+>> go Up a Tree avoid Cellar
+> take egg
+>> go Living Room
+> drop egg
+>> go Dam Lobby avoid Loud Room
+> take matches
+>> go Maintenance Room
+> take wrench
+> take screwdriver
+> push yellow button
+? click
+>> go Dam
+> turn bolt with wrench
+? sluice gates open
+% 7 dam bolt turned, gates open
+> drop wrench
+>> go Living Room avoid Cellar
+> drop rope
+> drop key
+> drop screwdriver
+> drop matches
+> drop garlic
+> i
+>> go Reservoir South
+*until /dry|mud|empty|trunk/ 12 > look
+>> go Reservoir
+> take trunk
+? taken
+>> go Reservoir North
+> take pump
+>> go Atlantis Room
+> take trident
+? taken
+>> go Loud Room
+> echo
+? acoustics
+> take bar
+? taken
+% 8 platinum bar via echo
+>> go Living Room avoid Cellar
+> put trunk in case
+? done
+> put trident in case
+? done
+> put bar in case
+? done

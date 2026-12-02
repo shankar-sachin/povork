@@ -1,0 +1,26 @@
+POVork
+Copyright (C) 2026 Sachin Shankar
+
+POVork is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. See LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Additional term under section 7(b) of the GPL (preservation of author attribution):
+
+  Any copy, fork, or modified version of POVork that you convey must keep, in its
+  README (or equivalent documentation) and in any "about" or credits screen it has,
+  this attribution:
+
+      Based on POVork by Sachin Shankar (https://github.com/shankar-sachin/povork)
+
+What the GPL covers here: POVork's own code and content (the interpreter, the 3D view,
+room looks, models, tools and tests). It does not relicense the third-party material
+listed in THIRD_PARTY_LICENSES.md, which keeps its own license:
+
+  - story/zork1.z3 and story/zork1.z3.js: Zork I, (c) 2025 Microsoft, MIT License
+    (story/LICENSE). "Zork" is a trademark of its owner and is not licensed by this project.
+  - assets/: textures and skies from Poly Haven, CC0 1.0 (public domain dedication).
+  - Three.js (loaded at runtime from unpkg): MIT License.

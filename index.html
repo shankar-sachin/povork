@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Sachin Shankar. Part of POVork; see LICENSE and NOTICE. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>POVork</title>
+  <meta name="description" content="An unofficial first-person 3D port of Zork I, running the original MIT-licensed story file." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="status">
+    <span id="st-room">West of House</span>
+    <span id="st-right">
+      <span id="st-score">Score: 0</span>
+      <span id="st-moves">Moves: 0</span>
+    </span>
+  </header>
+
+  <main id="stage">
+    <canvas id="view" aria-label="First-person view of the current room"></canvas>
+    <div id="fade"></div>
+    <div id="overlay"></div>
+    <div id="grue-warn" hidden>It is pitch black. Move and you are likely to be eaten by a grue.</div>
+    <div id="view-msg" hidden></div>
+    <div id="view-tip">Drag to look around (or press left/right with an empty prompt). Click a glowing doorway to walk, or an object to examine it.</div>
+    <div id="toolbar">
+      <label for="slot" class="sr">Save slot</label>
+      <select id="slot" aria-label="Save slot">
+        <option value="1">Slot 1</option>
+        <option value="2">Slot 2</option>
+        <option value="3">Slot 3</option>
+      </select>
+      <button id="btn-save" type="button" title="Save to the selected slot (same as typing SAVE)">Save</button>
+      <button id="btn-restore" type="button" title="Load the selected slot (same as typing RESTORE)">Load</button>
+      <button id="btn-map" type="button" title="Show the map of rooms you've visited">Map</button>
+      <button id="btn-gfx" type="button" title="Graphics quality and effects">Graphics</button>
+      <button id="btn-sound" type="button" title="Ambient sound (off until you turn it on)">Sound: off</button>
+    </div>
+    <canvas id="minimap" hidden aria-label="Map of visited rooms"></canvas>
+    <div id="gfx" hidden role="dialog" aria-label="Graphics settings">
+      <div class="gfx-head"><strong>Graphics</strong><button id="gfx-close" type="button" aria-label="Close">Close</button></div>
+      <label class="gfx-row">Quality
+        <select id="gfx-preset">
+          <option value="auto">Auto (adapts to your hardware)</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="ultra">Ultra</option>
+        </select>
+      </label>
+      <p id="gfx-auto" class="gfx-note"></p>
+      <div id="gfx-switches"></div>
+      <p class="gfx-note">Textures and skies are CC0 scans from Poly Haven. Changes apply instantly.</p>
+    </div>
+    <div id="loading" hidden>Loading textures...</div>
+    <div id="storage-note" hidden>Browser storage is blocked here, so saves become a code you copy and paste back in to load.</div>
+    <div id="export" hidden>
+      <p>Copy this save code somewhere safe. Paste it back in when you RESTORE.</p>
+      <textarea id="export-text" rows="5" readonly></textarea>
+      <button id="export-close" type="button">Done</button>
+    </div>
+  </main>
+
+  <section id="console">
+    <div id="log" role="log" aria-live="polite"></div>
+    <form id="prompt" autocomplete="off">
+      <label for="cmd" class="caret">&gt;</label>
+      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" placeholder="What do you do?" />
+    </form>
+  </section>
+
+  <!-- Three.js r160 and its add-ons as ES modules (js/boot.mjs). If they fail to load, the text game still runs. -->
+  <script>
+    window.POV = window.POV || {};
+    POV.threeReady = new Promise((resolve) => { POV.resolveThree = resolve; });
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- Inline (not a .mjs file) because browsers refuse local module files opened from file:// -->
+  <script type="module">
+    import * as THREE_NS from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+    import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+
+    globalThis.THREE = Object.assign({}, THREE_NS, {
+      EffectComposer, RenderPass, ShaderPass, GTAOPass, UnrealBloomPass, OutputPass, SMAAPass,
+      RGBELoader, RoundedBoxGeometry, BufferGeometryUtils,
+    });
+    if (globalThis.POV && globalThis.POV.resolveThree) globalThis.POV.resolveThree(globalThis.THREE);
+  </script>
+
+  <!-- The original story file (MIT License, see story/LICENSE) and the interpreter -->
+  <script src="story/zork1.z3.js"></script>
+  <script src="js/zmachine.js"></script>
+  <script src="js/world.js"></script>
+
+  <!-- 3D look of each room (pure data) -->
+  <script src="js/data/rooms3d.js"></script>
+
+  <!-- View -->
+  <script src="js/view/settings.js"></script>
+  <script src="js/view/assets.js"></script>
+  <script src="assets/index.js"></script>
+  <script src="js/view/characters.js"></script>
+  <script src="js/view/nature.js"></script>
+  <script src="js/view/props.js"></script>
+  <script src="js/view/renderer.js"></script>
+  <script src="js/view/minimap.js"></script>
+  <script src="js/view/sound.js"></script>
+  <script src="js/view/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Sachin Shankar. Part of POVork; see LICENSE and NOTICE. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>POVork Model Gallery</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #14181c; color: #d9e2e4; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #bar { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: rgba(0,0,0,0.45); }
+    #bar button { background: #26323a; color: inherit; border: 1px solid #3a4a54; padding: 4px 10px; font: inherit; cursor: pointer; }
+    #bar button.on { background: #f0c46a; color: #111; }
+    #name { position: fixed; left: 16px; bottom: 14px; font-size: 20px; letter-spacing: 0.1em; color: #f0c46a; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div id="bar"></div>
+  <div id="name"></div>
+  <canvas id="c"></canvas>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="../js/view/characters.js"></script>
+  <script>
+    // Turntable viewer for the character models. ?model=troll&angle=0.6&still=1
+    const params = new URLSearchParams(location.search);
+    const C = POV.characters;
+    const MODELS = {
+      troll: { make: C.troll, dist: 4.6, y: 1.3 },
+      'troll (knocked out)': { make: C.troll, dist: 4.6, y: 0.7, state: { unconscious: true, disarmed: true } },
+      'troll (face)': { make: C.troll, dist: 1.9, y: 2.15 },
+      thief: { make: C.thief, dist: 3.4, y: 1.0 },
+      'thief (face)': { make: C.thief, dist: 1.1, y: 1.75 },
+      'cyclops (face)': { make: C.cyclops, dist: 2.4, y: 3.6 },
+      cyclops: { make: C.cyclops, dist: 7.0, y: 2.2 },
+      'cyclops (asleep)': { make: C.cyclops, dist: 6.4, y: 1.6, state: { asleep: true } },
+      bat: { make: C.bat, dist: 4.5, y: 2.2, still: true },
+      spirits: { make: () => C.spirits(6), dist: 7, y: 1.5 },
+      songbird: { make: C.songbird, dist: 1.4, y: 2.6 },
+      grue: { make: C.grueEyes, dist: 5, y: 1.3, dark: true },
+      'bloody axe': { make: C.axe, dist: 2, y: 0 },
+      stiletto: { make: C.stiletto, dist: 0.8, y: 0.1 },
+      'loot sack': { make: C.lootSack, dist: 1.6, y: 0.1 },
+    };
+
+    const canvas = document.getElementById('c');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
+    renderer.shadowMap.enabled = true;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 100);
+    const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x3a3026, 1.1);
+    scene.add(hemi);
+    const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
+    key.position.set(4, 7, 5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -5, right: 5, top: 7, bottom: -2 });
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8fb8ff, 1.2);
+    rim.position.set(-5, 4, -6);
+    scene.add(rim);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    let current = null, currentKey = null, spec = null;
+    const bar = document.getElementById('bar');
+    for (const k of Object.keys(MODELS)) {
+      const b = document.createElement('button');
+      b.textContent = k;
+      b.onclick = () => show(k);
+      b.dataset.k = k;
+      bar.appendChild(b);
+    }
+    if (params.has('nobar')) bar.style.display = 'none';
+
+    function show(k) {
+      if (current) scene.remove(current);
+      spec = MODELS[k];
+      currentKey = k;
+      current = spec.make();
+      current.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      scene.add(current);
+      const dark = !!spec.dark;
+      scene.background = new THREE.Color(dark ? 0x000000 : 0x1a2026);
+      hemi.intensity = dark ? 0 : 1.1;
+      key.intensity = dark ? 0 : 2.4;
+      rim.intensity = dark ? 0 : 1.2;
+      floor.visible = !dark;
+      document.getElementById('name').textContent = k;
+      for (const b of bar.children) b.classList.toggle('on', b.dataset.k === k);
+    }
+
+    function resize() {
+      const w = innerWidth, h = innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    addEventListener('resize', resize);
+    resize();
+    show(params.get('model') || 'troll');
+
+    const still = params.has('still');
+    const fixedAngle = params.has('angle') ? parseFloat(params.get('angle')) : null;
+    const t0 = performance.now();
+    window.__frame = 0;
+    function frame(now) {
+      const t = params.has('t') ? parseFloat(params.get('t')) + window.__frame / 60 : (now - t0) / 1000;
+      const a = fixedAngle !== null ? fixedAngle : still ? 0.5 : t * 0.35;
+      camera.position.set(Math.sin(a) * spec.dist, spec.y + spec.dist * 0.18, Math.cos(a) * spec.dist);
+      camera.lookAt(0, spec.y, 0);
+      current.userData.update && current.userData.update(t, { camera, state: spec.state || {} });
+      renderer.render(scene, camera);
+      window.__frame++;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    window.__models = Object.keys(MODELS);
+    window.__show = show;
+  </script>
+</body>
+</html>
