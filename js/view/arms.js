@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Sachin Shankar. Part of POVork; see LICENSE and NOTICE.
 //
-// Blades and the jeweled egg, built by hand in code from reference photos of real objects:
-// the elvish sword, the nasty knife, the rusty knife and the jewel-encrusted egg.
+// Blades, built by hand in code: the elvish sword, the nasty knife and the rusty knife from
+// reference photos of real objects, and the troll's bloody axe.
 // (The thief's stiletto lives with him, in js/view/characters.js.)
 // Each blade is modeled point-up along +y with its flat faces toward +z and -z; lie() puts it
 // on the floor. Sizes are a little larger than life so they read from across a room.
@@ -255,138 +255,62 @@
     return lie(g, 1.9, 0.014, 1.5);
   }
 
-  // ---- jewel-encrusted egg --------------------------------------------------------------------
-  // Pale green enamel under a trellis of diamonds, with a pink rose and green leaves in every
-  // opening and one large stone on the crown. The upper part is a lid on a hinge.
-  function egg(o = {}) {
+  // ---- bloody axe ------------------------------------------------------------------------------
+  // A double-bitted war axe: two crescent blades on a dark haft, old blood on the steel.
+  function axeRaw(o = {}) {
     const THREE = T();
-    const Hh = 0.21, R = 0.074, SPLIT = 0.22; // SPLIT: where the lid meets the body, on t in [-1, 1]
-    const radius = (t) => R * Math.sqrt(Math.max(0, 1 - t * t)) * (1 - 0.17 * t);
-    const at = (t, phi, lift = 0) => { // a point on the shell, and the outward direction there
-      const r = radius(t), y = (Hh / 2) * (t + 1);
-      const dr = (radius(t + 0.002) - radius(t - 0.002)) / 0.004, dy = Hh / 2;
-      const n = new THREE.Vector3(Math.cos(phi) * dy, -dr, Math.sin(phi) * dy).normalize();
-      return { p: new THREE.Vector3(Math.cos(phi) * r, y, Math.sin(phi) * r).addScaledVector(n, lift), n };
-    };
-    const enamel = mat(0xbccb9c, { m: 0.2, r: 0.3 });
-    const gold = mat(0xd9b24a, { m: 0.65, r: 0.28 });
-    const silver = mat(0x70757c, { m: 0.6, r: 0.35 });
-    const diamond = mat(0xf2f7ff, { m: 0.35, r: 0.08, e: 0x8090a8, ei: 0.25, flat: true });
-    const pink = mat(0xf2c4cf, { r: 0.35 }), heart = mat(0xd98a9d, { r: 0.4 }), leaf = mat(0x4f8f3a, { r: 0.4 });
-    const N = 10, SWEEP = Math.PI * 0.62, T0 = -0.94, T1 = 0.94;
-    const tOf = (s) => T0 + s * (T1 - T0);
-    const dummy = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0);
-
-    function part(lo, hi) {
-      const g = new THREE.Group();
-      const inside = (t) => t >= lo && t <= hi;
-      // the enamel shell, gold inside
-      const prof = [];
-      for (let i = 0; i <= 26; i++) {
-        const t = Math.max(-0.999, Math.min(0.999, lo + (i / 26) * (hi - lo)));
-        prof.push(new THREE.Vector2(radius(t), (Hh / 2) * (t + 1)));
-      }
-      const shellGeo = new THREE.LatheGeometry(prof, 40);
-      add(g, new THREE.Mesh(shellGeo, enamel));
-      const lining = add(g, new THREE.Mesh(shellGeo, mat(0xc9a13c, { m: 0.6, r: 0.4 })));
-      lining.material.side = THREE.BackSide;
-      lining.scale.setScalar(0.985);
-      lining.position.y = (Hh / 2) * 0.015;
-      // the trellis: two sets of strands winding opposite ways, each set with a line of stones
-      const stones = [];
-      for (let fam = 0; fam < 2; fam++) for (let i = 0; i < N; i++) {
-        const pts = [];
-        for (let k = 0; k <= 40; k++) {
-          const s = k / 40, t = tOf(s);
-          if (!inside(t)) continue;
-          const phi = (i / N) * Math.PI * 2 + (fam ? -1 : 1) * SWEEP * s;
-          pts.push(at(t, phi, 0.0012).p);
-          if (k % 1 === 0 && radius(t) > R * 0.2) stones.push(at(t, phi, 0.0028));
-        }
-        if (pts.length > 2) add(g, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.0024, 5, false), silver));
-      }
-      const st = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.0019, 0), diamond, stones.length);
-      stones.forEach((q, i) => {
-        dummy.position.copy(q.p);
-        dummy.quaternion.setFromUnitVectors(up, q.n);
-        dummy.scale.set(1, 0.7, 1);
-        dummy.updateMatrix();
-        st.setMatrixAt(i, dummy.matrix);
-      });
-      g.add(st);
-      // a rose in every opening of the trellis, with leaves around it
-      const roses = [], leaves = [];
-      const ds = Math.PI / (N * SWEEP);
-      for (let m = 1; m * ds < 1; m++) for (let i = 0; i < N; i++) {
-        const t = tOf(m * ds), phi = ((2 * i + m + 1) * Math.PI) / N;
-        if (!inside(t) || radius(t) < R * 0.42) continue;
-        const k = Math.min(1, radius(t) / (R * 0.8));
-        roses.push({ q: at(t, phi, 0.002), k });
-        for (let j = 0; j < 4; j++) {
-          const a = j * (Math.PI / 2) + 0.5 + m, d = 0.0105 * k;
-          const tt = t + (Math.sin(a) * d) / (Hh / 2), pp = phi + (Math.cos(a) * d) / Math.max(0.01, radius(t));
-          if (inside(tt)) leaves.push({ q: at(tt, pp, 0.0016), a, k });
-        }
-      }
-      const petal = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0072, 10, 7), pink, roses.length);
-      const bud = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0034, 8, 6), heart, roses.length);
-      roses.forEach(({ q, k }, i) => {
-        dummy.quaternion.setFromUnitVectors(up, q.n);
-        dummy.position.copy(q.p);
-        dummy.scale.set(k, 0.5 * k, k);
-        dummy.updateMatrix();
-        petal.setMatrixAt(i, dummy.matrix);
-        dummy.position.addScaledVector(q.n, 0.003 * k);
-        dummy.scale.set(k, 0.7 * k, k);
-        dummy.updateMatrix();
-        bud.setMatrixAt(i, dummy.matrix);
-      });
-      const lf = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0046, 8, 5), leaf, leaves.length);
-      leaves.forEach(({ q, a, k }, i) => {
-        dummy.quaternion.setFromUnitVectors(up, q.n).multiply(new THREE.Quaternion().setFromAxisAngle(up, a));
-        dummy.position.copy(q.p);
-        dummy.scale.set(1.25 * k, 0.28 * k, 0.55 * k);
-        dummy.updateMatrix();
-        lf.setMatrixAt(i, dummy.matrix);
-      });
-      g.add(petal, bud, lf);
-      for (const im of [st, petal, bud, lf]) { im.castShadow = true; im.frustumCulled = false; }
-      return g;
-    }
-
     const g = new THREE.Group();
-    const body = part(-1, SPLIT), lid = part(SPLIT, 1);
-    const ySplit = (Hh / 2) * (SPLIT + 1), rSplit = radius(SPLIT);
-    const ring = (r, y, tube, parent) => { const m = add(parent, new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 40), gold), 0, y, 0); m.rotation.x = Math.PI / 2; return m; };
-    ring(rSplit + 0.0008, ySplit - 0.0012, 0.0016, body);
-    ring(rSplit + 0.0008, ySplit + 0.0012, 0.0016, lid);
-    ring(radius(-0.93) + 0.002, (Hh / 2) * 0.07, 0.0028, body); // the foot it stands on
-    // the crown: a gold collar and one large stone
-    ring(radius(0.955) + 0.001, (Hh / 2) * 1.955, 0.0022, lid);
-    const crown = add(lid, new THREE.Mesh(new THREE.IcosahedronGeometry(0.0125, 0), diamond), 0, Hh - 0.001, 0);
-    crown.scale.y = 0.6;
-    // the clasp at the front, and the hinge the lid swings on at the back
-    add(body, new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.012, 0.004), gold), 0, ySplit, rSplit + 0.002);
-    const hinge = new THREE.Group();
-    hinge.position.set(0, ySplit, -rSplit);
-    lid.position.set(0, -ySplit, rSplit);
-    hinge.add(lid);
-    if (o.open) hinge.rotation.x = -1.75;
-    g.add(body, hinge);
-    g.position.y = 0.002;
-    g.scale.setScalar(o.scale ?? 1.55); // oversize, so the trellis and roses survive the distance
-    g.userData.slot = [0, ySplit * 0.6, 0]; // where something inside it sits
+    const L = o.length || 0.78;
+    const blood = paint('blood-steel', 256, 256, (c, w, h, r) => {
+      c.fillStyle = '#8b9199';
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) { c.fillStyle = r() > 0.5 ? '#a3a9b0' : '#6f757c'; c.globalAlpha = 0.3; c.fillRect(r() * w, r() * h, 2 + r() * 40, 1 + r() * 2); }
+      for (let i = 0; i < 46; i++) { // dried blood, heaviest toward the edges
+        const x = r() > 0.5 ? r() * w * 0.3 : w - r() * w * 0.3, y = r() * h, rad = 5 + r() * 26;
+        const grd = c.createRadialGradient(x, y, 0, x, y, rad);
+        grd.addColorStop(0, '#5a0d0d'); grd.addColorStop(0.6, '#7a1414'); grd.addColorStop(1, '#7a141400');
+        c.globalAlpha = 0.5 + r() * 0.4;
+        c.fillStyle = grd;
+        c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      c.globalAlpha = 1;
+    });
+    const bm = mat(0xffffff, { m: 0.5, r: 0.38 });
+    bm.map = blood.clone();
+    bm.map.repeat.set(2.2, 2.6);
+    bm.map.offset.set(0.5, 0.5);
+    bm.map.needsUpdate = true;
+    const hy = L * 0.82; // where the head sits on the haft
+    for (const s of [-1, 1]) {
+      const bs = new THREE.Shape();
+      bs.moveTo(0.02 * s, 0.06);
+      bs.quadraticCurveTo(0.1 * s, 0.07, 0.2 * s, 0.17); // upper horn
+      bs.quadraticCurveTo(0.255 * s, 0.0, 0.2 * s, -0.17); // the cutting edge
+      bs.quadraticCurveTo(0.1 * s, -0.07, 0.02 * s, -0.06); // lower horn
+      bs.lineTo(0.02 * s, 0.06);
+      add(g, plate(bs, 0.006, 0.004, bm), 0, hy, 0);
+    }
+    add(g, new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.15, 0.04), mat(0x5c6268, { m: 0.55, r: 0.4 })), 0, hy, 0); // the socket
+    add(g, new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 6), mat(0x5c6268, { m: 0.55, r: 0.4 })), 0, L + 0.03, 0); // a spike on top
+    add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, L, 10), mat(0x4a2e18, { r: 0.8, detail: 'rough_wood' })), 0, L / 2, 0); // haft
+    for (const y of [0.03, 0.09, 0.15]) add(g, new THREE.Mesh(new THREE.TorusGeometry(0.0245, 0.004, 5, 12), mat(0x241710, { r: 0.9 })), 0, y, 0).rotation.x = Math.PI / 2; // grip binding
+    g.userData.length = L + 0.06;
     return g;
   }
+  function bloodyAxe() {
+    const raw = new (T().Group)(), axe = axeRaw();
+    axe.position.y = -0.42; // centered where it lies
+    raw.add(axe);
+    return lie(raw, 2.4, 0.02, 1.15);
+  }
 
-  POV.arms = { sword, nastyKnife, rustyKnife, egg };
+  POV.arms = { sword, nastyKnife, rustyKnife, bloodyAxe, axeRaw };
   // These replace the earlier stand-ins for the same objects.
   if (POV.items && POV.items.builders) {
     const I = POV.items.builders;
     I.sword = (o) => sword(o);
     I['nasty knife'] = nastyKnife;
     I['rusty knife'] = rustyKnife;
-    I['jewel-encrusted egg'] = (o) => egg(o);
-    I['broken jewel-encrusted egg'] = (o) => { const e = egg({ open: true }); e.rotation.z = 0.5; e.position.y = 0.02; return e; };
+    I['bloody axe'] = bloodyAxe;
   }
 })(globalThis);

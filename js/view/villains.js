@@ -412,11 +412,12 @@
         // two embers for eyes, deep under the brow
         const eyes = mass(rig, 'Head');
         for (const s of [-1, 1]) eyes.put(eye(0xff9a3a, 0.02, 0.5, 7), 0.058 * s, 0.072, 0.17);
-        // the great axe: the scanned hatchet, scaled up
+        // the great axe
         const axe = new THREE.Group();
-        const blade = POV.items.model('hatchet', 1.7, { stand: true, fit: 'max' });
+        const blade = POV.arms.axeRaw({ length: 1.0 }); // the same double-bitted axe he drops when he dies
+        blade.scale.setScalar(1.55);
         blade.rotation.x = Math.PI;
-        blade.position.y = 0.55; // grip at the origin, blade at the far end
+        blade.position.y = 0.5; // grip at the origin, blades at the far end
         axe.add(blade);
         rig.root.add(axe);
         paint.push(blade);
