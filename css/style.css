@@ -114,6 +114,38 @@ body {
 .gfx-row select, .gfx-row input[type=range] { background: #0b0f12; color: var(--text); border: 1px solid #3a4a54; font: inherit; max-width: 55%; }
 .gfx-row input[type=checkbox] { accent-color: var(--accent); }
 .gfx-note { color: var(--dim); margin: 6px 0; line-height: 1.4; }
+#saves {
+  position: absolute; top: 46px; right: 16px; width: min(380px, calc(100% - 32px)); max-height: calc(100% - 60px); overflow-y: auto;
+  background: rgba(12, 16, 19, 0.95); border: 1px solid #3a4a54; border-radius: 10px; padding: 12px 14px; font-size: 12px; z-index: 5;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); backdrop-filter: blur(8px);
+}
+.save-new {
+  width: 100%; padding: 9px 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent);
+  color: #14110a; font: inherit; font-weight: 700; cursor: pointer;
+}
+.save-new:hover { filter: brightness(1.08); }
+.save-card {
+  display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; padding: 8px; margin: 8px 0;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid #2a363e; border-radius: 8px; transition: border-color 120ms ease, background 120ms ease;
+}
+.save-card:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.07); }
+.save-thumb { width: 112px; height: 63px; border-radius: 5px; object-fit: cover; background: #0b0f12 linear-gradient(135deg, #1b242a, #0b0f12); display: block; }
+.save-room { color: var(--text); font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.save-meta { color: var(--dim); margin: 2px 0 6px; }
+.save-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 8px; border: 1px solid #3a4a54; color: var(--dim); font-size: 10px; font-weight: 400; vertical-align: 1px; }
+.save-actions { display: flex; gap: 6px; }
+.save-actions button {
+  background: transparent; color: var(--text); border: 1px solid #3a4a54; border-radius: 5px; font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer;
+}
+.save-actions button:hover { border-color: var(--accent); }
+.save-actions button.primary { border-color: var(--accent); color: var(--accent); }
+.save-actions button.danger:hover { border-color: #c0483a; color: #e0705f; }
+.save-empty { color: var(--dim); text-align: center; padding: 14px 0 6px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+#toast {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 6px 14px; border-radius: 16px; font-size: 12px;
+  background: rgba(12, 16, 19, 0.9); border: 1px solid #3a4a54; color: var(--text); pointer-events: none; z-index: 6;
+}
 #loading {
   position: absolute; left: 16px; bottom: 34px; font-size: 12px; color: rgba(255,255,255,0.8);
   text-shadow: 0 1px 2px #000; pointer-events: none;

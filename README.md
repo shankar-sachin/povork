@@ -33,10 +33,12 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 | `js/view/renderer.js` | Builds each room: textured walls with doorways cut for the exits, clickable exit markers, lighting, sky, fog, shadows and the post-processing chain. |
 | `js/view/nature.js` | Wind-blown grass, bark-and-leaf trees, water, particles (dust, mist, embers...) and light shafts. |
 | `js/view/props.js` | Room dressing and object meshes (house, dam, temple, lantern, sword, trophy case, boat...). |
-| `js/view/characters.js` | The troll, thief, cyclops, bat, spirits, songbird and grue: jointed figures with idle animation. |
+| `js/view/characters.js` | The bat, spirits, songbird and grue, plus simple fallback figures for the villains. |
+| `js/view/villains.js` | The troll, thief and cyclops: black silhouettes built on the scanned, rigged body, with their own shapes, eyes, cloth and weapons. |
+| `js/view/human.js` | Loads the rigged body and poses it in code (bones, arm aiming, props that ride on bones). |
 | `js/view/settings.js` | Graphics presets, the individual switches, hardware detection and the Auto governor. |
 | `js/view/assets.js` | Loads the CC0 texture and sky bundles from `assets/` on demand. |
-| `js/view/ui.js` | Text log, prompt, status bar, save slots, minimap, settings panel and the grue death sequence. |
+| `js/view/ui.js` | Text log, prompt, status bar, the Saves panel and autosave, minimap, settings panel and the grue death sequence. |
 | `tools/fetch_assets.py` | Downloads the Poly Haven textures and skies listed in `assets/manifest.json` and wraps them for the browser. |
 | `js/view/roleplay.js` | Roleplay mode: third-person adventurer, WASD, context actions, subtitles. |
 | `tools/convert_fbx.js` | Converts a rigged FBX character to an embedded glTF using Three.js in headless Chromium. |
@@ -46,21 +48,22 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 ## Graphics
 
 Real photo-scanned textures, HDR skies and about 50 scanned 3D models (rocks, cliffs, furniture,
-tools, statues; all CC0, from Poly Haven), image-based lighting, soft shadows, ambient occlusion, bloom, anti-aliasing and a colour grade per room.
+tools, statues; all CC0, from Poly Haven), image-based lighting, soft shadows, ambient occlusion, bloom, anti-aliasing and a color grade per room.
 
 The **Graphics** button opens the settings:
 
-- **Look:** Realistic, or **Ink**: ink outlines and hatched shadows over colour washes, like a
-  graphic novel. It's a post-process pass, so every room and roleplay mode get it.
+- **Look:** **Ink** (the default): ink outlines and hatched shadows over color washes, like a
+  graphic novel. Or **Realistic**: the same scenes as lit, textured 3D. Ink is a post-process
+  pass, so every room and roleplay mode get it.
 
 - **Auto** (default) reads your GPU, memory and screen, picks a preset, then keeps watching the
   frame rate: it steps down a level if things stay under 45 fps and back up when there's headroom.
 - **Low / Medium / High / Ultra** presets.
 - Individual switches: texture resolution, render scale, shadows and their detail, ambient
-  occlusion, bloom, anti-aliasing, colour grading, film grain, foliage density, particles and sky
+  occlusion, bloom, anti-aliasing, color grading, film grain, foliage density, particles and sky
   resolution. Settings are remembered between visits.
 
-Every room has a **mood** that sets its light, fog, colour grade, particles and ambient sound:
+Every room has a **mood** that sets its light, fog, color grade, particles and ambient sound:
 
 - Golden hour around the house.
 - Misty forest.
@@ -79,8 +82,11 @@ Every room has a **mood** that sets its light, fog, colour grade, particles and 
   `brief`, `score`, and so on.
 - Drag the view to look around, or press Left/Right while the prompt is empty.
 - Click a glowing doorway to walk through it. Click an object to examine it.
-- **Save / Load** use the selected slot in browser storage. If storage is blocked, saving shows a
-  code to copy and loading asks you to paste it back.
+- **Saves** opens your saved games as cards (a picture of the view, the room, score, moves and
+  when). **Save game** adds one; each card has Load, Overwrite and Delete. The game also
+  autosaves when you arrive somewhere new. Typing `save` and `restore` uses the same saves
+  (`restore` loads your last save). Saves live in this browser's storage; if storage is blocked,
+  saving shows a code to copy and loading asks you to paste it back.
 - **Map** shows the rooms you've visited, laid out from the real exits.
 - **Sound** turns on a generated ambient drone. It's off until you click it.
 
@@ -93,6 +99,13 @@ Every room has a **mood** that sets its light, fog, colour grade, particles and 
 - **Visual-only states.** A few things the 3D view shows (the troll knocked out, the
   cyclops asleep, the reservoir draining, the sword's glow) are inferred from the game's
   own messages. They never affect the game.
+- **Saving.** The original has one save you name on disk. POVork keeps several saves and an
+  autosave instead, taken while the game waits at its prompt, so they cost no turn and leave
+  `again` alone. The game's own SAVE and RESTORE instructions are still there and are what run
+  when browser storage is blocked.
+- **The villains** are silhouettes because the text never describes them closely, and a shape in
+  the dark with lit eyes is closer to how the game reads than a detailed monster would be. Each
+  has a set place in his own room, and the view turns to find him as you walk in.
 - **The grue** is never shown in the text, so in 3D you only see its eyes in the dark.
   When the game decides you've been eaten, it strikes before the death text appears.
 - **Look-alike rooms** (the maze, the forest, dead ends) share one look on purpose.
@@ -115,9 +128,11 @@ renders dark.
 - **Roleplay mode** is a first playable: the adventurer is a real rigged model (Microsoft
   Rocketbox, MIT) with a code-driven walk cycle, not motion capture, and there are no door,
   ladder or combat animations yet. See `docs/ROLEPLAY.md`.
-- **Characters.** The troll, thief, cyclops and the rest are my own designs built in code. They
-  have smooth, textured, physically based surfaces, but they won't look like sculpted film
-  creatures without hand-made models.
+- **Villains.** The troll, thief and cyclops are my own designs, drawn as black silhouettes on a
+  scanned, rigged human body (Microsoft Rocketbox, MIT) that is reshaped and dressed in code.
+  Their poses are code-driven, not motion capture, and their fight, stagger and death effects
+  are triggered by the game's wording, so an unusual message could miss one.
+- **Other creatures.** The bat, spirits and songbird are built in code.
 - **Room looks.** Several rooms still share keyword-based looks (passages, caves, the river
   stretches) instead of having bespoke ones.
 - **Object placement.** It's approximate: things sit on the floor in front of you, on the trophy

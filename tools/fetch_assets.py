@@ -6,9 +6,9 @@
 Reads assets/manifest.json and writes:
   assets/tex/2k/<key>.js, assets/tex/1k/<key>.js
       POV.assets.registerMaterial(key, tier, {map, normal, arm, size})
-      map = colour (WebP), normal = OpenGL normal map (WebP),
+      map = color (WebP), normal = OpenGL normal map (WebP),
       arm = ambient occlusion / roughness / metalness packed in R/G/B (WebP),
-      size = real-world tile size in metres (from Poly Haven's metadata).
+      size = real-world tile size in meters (from Poly Haven's metadata).
   assets/sky/<key>.js
       POV.assets.registerSky(key, {hdr})            1K Radiance HDR for lighting
   assets/sky/<key>.bg2k.js, assets/sky/<key>.bg4k.js

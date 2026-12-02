@@ -5,7 +5,7 @@
 (function (G) {
   'use strict';
   const POV = (G.POV = G.POV || {});
-  const KEY = 'povork.graphics.v1';
+  const KEY = 'povork.graphics.v2';
 
   const ORDER = ['low', 'medium', 'high', 'ultra'];
   const PRESETS = {
@@ -16,7 +16,7 @@
   };
   const LABELS = {
     tex: 'Textures', scale: 'Render scale', shadows: 'Shadows', shadowSize: 'Shadow detail', ao: 'Ambient occlusion',
-    bloom: 'Bloom', aa: 'Anti-aliasing', grade: 'Colour grading', grain: 'Film grain', foliage: 'Foliage density', particles: 'Particles',
+    bloom: 'Bloom', aa: 'Anti-aliasing', grade: 'Color grading', grain: 'Film grain', foliage: 'Foliage density', particles: 'Particles',
     sky: 'Sky resolution',
   };
 
@@ -49,8 +49,8 @@
       try { G.localStorage.setItem(KEY, JSON.stringify({ mode: this.mode, overrides: this.overrides, autoPreset: this.autoPreset, style: this.style })); } catch (e) { /* ignore */ }
     },
     preset() { return this.mode === 'auto' ? this.autoPreset : this.mode; },
-    // style ('realistic' or 'ink') is independent of the quality preset
-    style: 'realistic',
+    // style ('ink', the default, or 'realistic') is independent of the quality preset
+    style: 'ink',
     values() { return Object.assign({ style: this.style }, PRESETS[this.preset()], this.overrides); },
     setStyle(st) {
       this.style = st;

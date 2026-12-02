@@ -4,97 +4,97 @@
 // Rooms that share a name (the maze, the forest, dead ends) share a look on purpose.
 //
 //   shape:   'outdoor' | 'room' | 'cave' | 'round' | 'river' | 'shaft'
-//   mood:    key into MOODS (light, fog, colour grade, particles, sound)
+//   mood:    key into MOODS (light, fog, color grade, particles, sound)
 //   mats:    { floor, wall, ceiling, ground } -> keys from assets/manifest.json (CC0 textures)
-//   tint:    optional colour multipliers per surface, e.g. { wall: 0xf2efe8 }
-//   size:    [width, height, depth] in metres (indoor shapes)
+//   tint:    optional color multipliers per surface, e.g. { wall: 0xf2efe8 }
+//   size:    [width, height, depth] in meters (indoor shapes)
 //   props:   room dressing drawn by js/view/props.js
-//   palette: flat colours used until textures finish loading (and on the Low preset fallback)
+//   palette: flat colors used until textures finish loading (and on the Low preset fallback)
 (function (G) {
   const POV = (G.POV = G.POV || {});
 
   // ---- moods ------------------------------------------------------------------------
-  // light: key/fill colours and strengths. fog: FogExp2 colour + density. grade: post-process
-  // colour grade. particles: kind + base count. exposure: tone-mapping exposure.
+  // light: key/fill colors and strengths. fog: FogExp2 color + density. grade: post-process
+  // color grade. particles: kind + base count. exposure: tone-mapping exposure.
   POV.MOODS = {
     golden: {
-      sky: 'golden', exposure: 0.95, sun: { color: 0xffc489, intensity: 3.4, elevation: 14, azimuth: 235 },
+      sky: 'golden', exposure: 0.87, sun: { color: 0xffc489, intensity: 3.4, elevation: 14, azimuth: 235 },
       hemi: [0xffe2c0, 0x4a3a28, 0.55], fog: [0xd8b88e, 0.009],
       grade: { tint: [1.06, 0.99, 0.9], saturation: 1.06, contrast: 1.06, vignette: 0.38, grain: 0.035, chroma: 0 },
       particles: { kind: 'pollen', count: 220 }, sound: 'wind',
     },
     forest: {
-      sky: 'forest', exposure: 0.85, sun: { color: 0xe6edd8, intensity: 1.9, elevation: 32, azimuth: 160 },
+      sky: 'forest', exposure: 0.78, sun: { color: 0xe6edd8, intensity: 1.9, elevation: 32, azimuth: 160 },
       hemi: [0xc8d8c8, 0x2a3020, 0.6], fog: [0x8e9c90, 0.018],
       grade: { tint: [0.95, 1.0, 0.95], saturation: 0.88, contrast: 1.08, vignette: 0.48, grain: 0.05, chroma: 0 },
       particles: { kind: 'mist', count: 60 }, sound: 'wind',
     },
     canyon: {
-      sky: 'canyon', exposure: 0.9, sun: { color: 0xfff0dc, intensity: 4.2, elevation: 48, azimuth: 120 },
+      sky: 'canyon', exposure: 0.83, sun: { color: 0xfff0dc, intensity: 4.2, elevation: 48, azimuth: 120 },
       hemi: [0xe0e8f0, 0x6a4a30, 0.5], fog: [0xd8c4a8, 0.005],
       grade: { tint: [1.04, 1.0, 0.94], saturation: 1.04, contrast: 1.1, vignette: 0.3, grain: 0.03, chroma: 0 },
       particles: { kind: 'dust', count: 90 }, sound: 'wind',
     },
     river: {
-      sky: 'misty', exposure: 0.72, sun: { color: 0xd4e2f4, intensity: 1.6, elevation: 22, azimuth: 200 },
+      sky: 'misty', exposure: 0.66, sun: { color: 0xd4e2f4, intensity: 1.6, elevation: 22, azimuth: 200 },
       hemi: [0xb8c8d8, 0x202830, 0.5], fog: [0x8fa4b4, 0.012],
       grade: { tint: [0.92, 0.98, 1.06], saturation: 0.84, contrast: 1.08, vignette: 0.45, grain: 0.045, chroma: 0 },
       particles: { kind: 'spray', count: 160 }, sound: 'water',
     },
     house: {
-      sky: 'golden', indoor: true, exposure: 0.9, window: { color: 0xffc489, intensity: 26 },
+      sky: 'golden', indoor: true, exposure: 0.83, window: { color: 0xffc489, intensity: 26 },
       hemi: [0xf0d8b8, 0x2a2016, 0.18], fog: [0x2a2016, 0.025],
       grade: { tint: [1.06, 0.99, 0.9], saturation: 0.95, contrast: 1.08, vignette: 0.5, grain: 0.045, chroma: 0 },
       particles: { kind: 'dust', count: 140 }, sound: 'house',
     },
     cellar: {
-      sky: 'cave', indoor: true, exposure: 1.0, hemi: [0x40382c, 0x0a0806, 0.04], fog: [0x0b0906, 0.11],
+      sky: 'cave', indoor: true, exposure: 0.92, hemi: [0x40382c, 0x0a0806, 0.04], fog: [0x0b0906, 0.11],
       grade: { tint: [1.04, 0.98, 0.9], saturation: 0.82, contrast: 1.15, vignette: 0.58, grain: 0.06, chroma: 0.0008 },
       particles: { kind: 'dust', count: 120 }, sound: 'drip',
     },
     eerie: {
-      sky: 'cave', indoor: true, exposure: 1.0, hemi: [0x2c3a30, 0x050806, 0.035], fog: [0x0e1410, 0.15],
+      sky: 'cave', indoor: true, exposure: 0.92, hemi: [0x2c3a30, 0x050806, 0.035], fog: [0x0e1410, 0.15],
       lampTint: 0xdcecc8,
       grade: { tint: [0.9, 1.03, 0.94], saturation: 0.55, contrast: 1.2, vignette: 0.68, grain: 0.09, chroma: 0.0025 },
       particles: { kind: 'dust', count: 90 }, sound: 'whisper',
     },
     dread: {
-      sky: 'cave', indoor: true, exposure: 1.0, hemi: [0x301818, 0x050202, 0.03], fog: [0x0a0404, 0.18],
+      sky: 'cave', indoor: true, exposure: 0.92, hemi: [0x301818, 0x050202, 0.03], fog: [0x0a0404, 0.18],
       lampTint: 0xffd0b0,
       grade: { tint: [1.1, 0.9, 0.88], saturation: 0.5, contrast: 1.26, vignette: 0.76, grain: 0.1, chroma: 0.003 },
       particles: { kind: 'ash', count: 80 }, sound: 'heartbeat',
     },
     sacred: {
-      sky: 'cave', indoor: true, exposure: 0.95, hemi: [0x7a6040, 0x1a1208, 0.12], fog: [0x2a2016, 0.04],
+      sky: 'cave', indoor: true, exposure: 0.87, hemi: [0x7a6040, 0x1a1208, 0.12], fog: [0x2a2016, 0.04],
       shafts: { color: 0xffd8a0, count: 4 },
       grade: { tint: [1.08, 1.0, 0.88], saturation: 1.0, contrast: 1.06, vignette: 0.42, grain: 0.04, chroma: 0 },
       particles: { kind: 'incense', count: 120 }, sound: 'choir',
     },
     infernal: {
-      sky: 'cave', indoor: true, exposure: 1.0, hemi: [0x5a1408, 0x0a0202, 0.12], fog: [0x1c0604, 0.07],
+      sky: 'cave', indoor: true, exposure: 0.92, hemi: [0x5a1408, 0x0a0202, 0.12], fog: [0x1c0604, 0.07],
       rim: { color: 0xff3a12, intensity: 18 },
       grade: { tint: [1.16, 0.88, 0.8], saturation: 0.92, contrast: 1.22, vignette: 0.62, grain: 0.08, chroma: 0.002 },
       particles: { kind: 'embers', count: 240 }, sound: 'drone',
     },
     industrial: {
-      sky: 'misty', indoor: true, exposure: 0.95, hemi: [0xb8d0e0, 0x101418, 0.22], fog: [0x1a2024, 0.04],
+      sky: 'misty', indoor: true, exposure: 0.87, hemi: [0xb8d0e0, 0x101418, 0.22], fog: [0x1a2024, 0.04],
       fluorescent: { color: 0xd8f0ff, intensity: 22 },
       grade: { tint: [0.92, 1.0, 1.06], saturation: 0.78, contrast: 1.1, vignette: 0.45, grain: 0.05, chroma: 0 },
       particles: { kind: 'dust', count: 70 }, sound: 'hum',
     },
     mine: {
-      sky: 'cave', indoor: true, exposure: 1.0, hemi: [0x2a2620, 0x040404, 0.03], fog: [0x0a0908, 0.14],
+      sky: 'cave', indoor: true, exposure: 0.92, hemi: [0x2a2620, 0x040404, 0.03], fog: [0x0a0908, 0.14],
       grade: { tint: [1.0, 0.96, 0.9], saturation: 0.6, contrast: 1.2, vignette: 0.66, grain: 0.08, chroma: 0.0015 },
       particles: { kind: 'coaldust', count: 160 }, sound: 'drip',
     },
     aquatic: {
-      sky: 'cave', indoor: true, exposure: 0.95, hemi: [0x4a7080, 0x081014, 0.1], fog: [0x0c1a20, 0.07],
+      sky: 'cave', indoor: true, exposure: 0.87, hemi: [0x4a7080, 0x081014, 0.1], fog: [0x0c1a20, 0.07],
       grade: { tint: [0.9, 1.02, 1.08], saturation: 0.8, contrast: 1.1, vignette: 0.55, grain: 0.05, chroma: 0.001 },
       particles: { kind: 'drips', count: 90 }, sound: 'water',
     },
   };
 
-  // Flat fallback colours (shown until textures load).
+  // Flat fallback colors (shown until textures load).
   POV.PALETTES = {
     field: { ground: 0x7d8f4e, sky: 0x9fc3dc, wall: 0xece7da, accent: 0x5a4632 },
     forest: { ground: 0x4f6b35, sky: 0x8fb3a6, wall: 0x3b2c1e, accent: 0x2f5a2a },
@@ -177,7 +177,7 @@
     'East of Chasm': { shape: 'cave', palette: 'cave', mats: M.cave, mood: 'cellar', size: [6, 4, 6], props: [{ type: 'chasm', side: 's' }] },
     'Gallery': { shape: 'room', palette: 'gallery', mats: M.gallery, mood: 'house', size: [9, 4, 7], props: [{ type: 'frames', n: 6 }] },
     'Studio': { shape: 'room', palette: 'gallery', mats: M.gallery, mood: 'eerie', size: [7, 3.2, 6], props: [{ type: 'paintspots', n: 14 }, { type: 'chimney', side: 'n' }, { type: 'cobwebs' }] },
-    'The Troll Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [8, 4, 8], props: [{ type: 'scratches' }, { type: 'bloodstains' }, { type: 'bones', n: 5 }] },
+    'The Troll Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [8, 4, 8], villain: { troll: [0.4, -2.6] }, props: [{ type: 'scratches' }, { type: 'bloodstains' }, { type: 'bones', n: 5 }] },
     'East-West Passage': { shape: 'cave', palette: 'cave', mats: M.cave, mood: 'cellar', size: [4, 3.5, 10] },
     'Round Room': { shape: 'round', palette: 'cave', mats: M.cave, mood: 'cellar', size: [10, 5, 10] },
     'Loud Room': { shape: 'room', palette: 'cave', mats: M.cave, mood: 'aquatic', size: [9, 12, 9], props: [{ type: 'ripples' }] },
@@ -192,9 +192,9 @@
     'Twisting Passage': { shape: 'cave', palette: 'cave', mats: M.cave, mood: 'eerie', size: [3.5, 2.8, 8] },
     'Cave': { shape: 'cave', palette: 'cave', mats: M.cave, mood: 'eerie', size: [6, 3.2, 6] },
     'Atlantis Room': { shape: 'room', palette: 'atlantis', mats: M.temple, mood: 'aquatic', size: [10, 6, 10], props: [{ type: 'pillars', n: 4 }, { type: 'puddles' }] },
-    'Cyclops Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [9, 5, 9], props: [{ type: 'stairs', dir: 'u', side: 'n', x: -2.5 }, { type: 'bones', n: 9 }, { type: 'bloodstains' }] },
+    'Cyclops Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [9, 5, 9], villain: { cyclops: [0.4, -3.4] }, props: [{ type: 'stairs', dir: 'u', side: 'n', x: -2.5 }, { type: 'bones', n: 9 }, { type: 'bloodstains' }] },
     'Strange Passage': { shape: 'cave', palette: 'cave', mats: M.cave, mood: 'eerie', size: [4, 3, 10] },
-    'Treasure Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [8, 3.5, 8], props: [{ type: 'treasurepile' }, { type: 'cobwebs' }] },
+    'Treasure Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [8, 3.5, 8], villain: { thief: [-1.7, -2.3] }, props: [{ type: 'treasurepile' }, { type: 'cobwebs' }] },
     'Grating Room': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [5, 3.5, 5], props: [{ type: 'skylight' }] },
     'Maze': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [6.5, 3.4, 6.5], props: [{ type: 'rubble', n: 5 }, { type: 'bones', n: 2 }] },
     'Dead End': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [5, 3, 5], props: [{ type: 'rubble', n: 6 }] },
@@ -351,7 +351,7 @@
   }
   // Rooms built from cut stone rather than raw rock keep flat walls.
   for (const n of ['Mirror Room', 'Machine Room', 'Dam Lobby', 'Maintenance Room']) if (POV.ROOMS[n]) POV.ROOMS[n].rockWalls = false;
-  // Coal-black rock faces in the mine; sickly green-grey in the eerie caves.
+  // Coal-black rock faces in the mine; sickly green-gray in the eerie caves.
   for (const n of ['Mine Entrance', 'Coal Mine', 'Shaft Room', 'Gas Room', 'Smelly Room', 'Timber Room', 'Drafty Room', 'Bat Room', 'Squeaky Room', 'Slide Room', 'Ladder Top', 'Ladder Bottom']) {
     if (POV.ROOMS[n]) POV.ROOMS[n].rockTint = 0x504a44;
   }

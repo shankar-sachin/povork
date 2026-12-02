@@ -18,7 +18,7 @@
     southeast: 'SOUTHEAST', southwest: 'SOUTHWEST', up: 'UP', down: 'DOWN', in: 'IN', out: 'OUT', land: 'LAND',
   };
 
-  // Final colour grade in display space: tint, saturation, contrast, vignette, film grain and a
+  // Final color grade in display space: tint, saturation, contrast, vignette, film grain and a
   // touch of chromatic fringing toward the edges in the eerie rooms.
   POV.gradeShader = () => ({
     uniforms: {
@@ -61,12 +61,12 @@
           if (L < 0.17) dark = 1.0;
           dark = max(dark, edge);
           vec3 paper = vec3(0.93, 0.89, 0.8) * (0.955 + 0.045 * hash(fc + 3.7));
-          // colour: a flat wash in the scene's own hue, stepped into a few tones like printed ink
+          // color: a flat wash in the scene's own hue, stepped into a few tones like printed ink
           vec3 hue = clamp(src / max(lum(src), 0.05), 0.0, 2.2);
           float Lq = floor(L * 4.0 + 0.5) / 4.0;
           vec3 wash = paper * clamp(hue * (0.3 + 0.8 * Lq), 0.0, 1.25);
           wash = mix(vec3(lum(wash)), wash, 0.85);
-          // the ink itself is a deep shade of the local colour, never flat black
+          // the ink itself is a deep shade of the local color, never flat black
           vec3 inkc = mix(vec3(0.07, 0.06, 0.07), hue * 0.11, 0.55);
           vec3 col = mix(wash, inkc, dark * 0.86);
           col *= 1.0 - 0.3 * smoothstep(0.4, 0.95, r);
@@ -204,6 +204,9 @@
         try {
           const ao = new THREE.GTAOPass(this.scene, this.camera, w, h);
           ao.output = THREE.GTAOPass.OUTPUT.Default;
+          // glows and light cones are not solid: keep them out of the depth and normals the pass works from
+          const hideLines = ao.overrideVisibility.bind(ao);
+          ao.overrideVisibility = () => { hideLines(); this.scene.traverse((o) => { if (o.isSprite || o.userData.noAO) o.visible = false; }); };
           ao.blendIntensity = 0.9;
           ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 12 });
           c.addPass(ao);
@@ -253,7 +256,7 @@
       u.chroma.value = on ? gr.chroma : 0;
       // Ink style: lamp-lit rooms get their tones lifted so the lit pool reads on paper
       u.ink.value = this.gfx.style === 'ink' ? 1 : 0;
-      u.inkGain.value = mood.inkGain ?? (mood.indoor ? 1.7 : 1.05);
+      u.inkGain.value = mood.inkGain ?? (mood.indoor ? 1.55 : 0.98);
     }
 
     // Sky lighting (image-based) for a mood, cached per sky.
@@ -293,7 +296,7 @@
       this.envK = k;
     }
 
-    // Shared helper for props: a textured physically based material for a w x h metre surface.
+    // Shared helper for props: a textured physically based material for a w x h meter surface.
     tex(key, w, h, opts = {}) {
       const tier = this.gfx.tex || '1k';
       const k = this.envK;
@@ -323,6 +326,7 @@
       let down = null;
       c.addEventListener('pointerdown', (e) => {
         down = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch, moved: false };
+        this.lookTo = null;
         c.setPointerCapture(e.pointerId);
       });
       c.addEventListener('pointermove', (e) => {
@@ -383,6 +387,9 @@
       ]);
       if (key === this.key) return;
       const roomChanged = !this.snap0 || this.snap0.room !== snap.room;
+      if (roomChanged && POV.villains) POV.villains.enterRoom();
+      this.entering = roomChanged;
+      if (roomChanged && this.autoPitch) { this.pitch = -0.05; this.autoPitch = false; this.lookTo = null; }
       this.key = key;
       this.snap0 = snap;
       if (roomChanged && move && move.dir && DIR_YAW[move.dir] !== undefined) this.yaw = DIR_YAW[move.dir];
@@ -586,6 +593,7 @@
       this.buildHands(snap);
       this.applyShadows();
       if (this.envK !== undefined) this.setEnvIntensity(this.envK);
+      if (POV.villains) POV.villains.afterBuild(this, snap);
       if (this.onBuilt) this.onBuilt(snap, look);
       this.applyCamera();
     }
@@ -594,7 +602,7 @@
       return new this.THREE.MeshStandardMaterial({ color, roughness: rough });
     }
 
-    // Surface material from the room's material set (falls back to the flat palette colour).
+    // Surface material from the room's material set (falls back to the flat palette color).
     surface(look, slot, w, h, fallback, opts = {}) {
       const key = look.mats && look.mats[slot];
       if (!key) return this.floorMat(fallback);
@@ -1121,15 +1129,9 @@
 
     // ---- objects ---------------------------------------------------------------------------
     characterState(o, snap) {
-      const kids = (id) => snap.objects.filter((x) => x.holder === id).map((x) => x.name);
-      if (o.name === 'troll') {
-        const k = kids(o.id);
-        return { disarmed: !k.includes('bloody axe'), unconscious: !!this.flags.trollOut, angry: !!this.flags.fighting };
-      }
-      if (o.name === 'thief') {
-        const k = kids(o.id);
-        return { hasSack: k.includes('large bag') || true, hasStiletto: k.includes('stiletto'), unconscious: !!this.flags.thiefOut };
-      }
+      const k = o.carrying || snap.objects.filter((x) => x.holder === o.id).map((x) => x.name);
+      if (o.name === 'troll') return { disarmed: !k.includes('bloody axe'), unconscious: !!this.flags.trollOut };
+      if (o.name === 'thief') return { hasSack: k.includes('large bag'), hasStiletto: k.includes('stiletto'), unconscious: !!this.flags.thiefOut };
       if (o.name === 'cyclops') return { asleep: !!this.flags.cyclopsAsleep };
       return {};
     }
@@ -1194,6 +1196,17 @@
             // Horror staging: stand at the edge of the lantern's reach, lit mostly from behind.
             const dread = ['dread', 'eerie', 'infernal'].includes(look.mood);
             if (dread) pos.setLength(Math.min(maxR, o.name === 'cyclops' ? 5.2 : 4.3));
+            // In their own rooms the villains have a set place: the troll bars his passage, the
+            // cyclops stands at the foot of the stairs, the thief waits in the far corner.
+            const set = look.villain && look.villain[o.name];
+            if (set) {
+              pos.set(set[0], 0, set[1]);
+              // ...and the view turns to find them: at once on the way in, slowly if they arrive later
+              const to = { yaw: Math.atan2(-pos.x, -pos.z), pitch: Math.max(-0.05, Math.min(0.45, Math.atan2((ch.userData.height || 2) * 0.66 - (this.eye || 1.6), pos.length()))) };
+              if (this.entering) { this.yaw = to.yaw; this.pitch = to.pitch; } else if (!POV.villains.seen[o.name + ':turned']) this.lookTo = to;
+              POV.villains.seen[o.name + ':turned'] = true;
+              this.autoPitch = true;
+            }
             ch.position.copy(pos);
             ch.rotation.y = Math.atan2(-pos.x, -pos.z);
             const rimColor = look.mood === 'infernal' ? 0xff4a1a : dread ? 0x8fb0ff : 0xffe0c0;
@@ -1352,9 +1365,31 @@
       }
     }
 
+    // A small JPEG of the current view (for save cards). Returns '' if the browser refuses.
+    thumbnail(w = 224, h = 126) {
+      try {
+        this.composer.render(0);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const src = this.canvas, k = Math.max(w / src.width, h / src.height);
+        const sw = w / k, sh = h / k;
+        c.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h);
+        return c.toDataURL('image/jpeg', 0.62);
+      } catch (e) {
+        return '';
+      }
+    }
+
     applyCamera() {
       if (this.rp && this.rp.active) return this.rp.applyCamera(this.camera);
       this.camera.position.set(0, this.eye || 1.6, 0);
+      if (this.lookTo) {
+        const dy = Math.atan2(Math.sin(this.lookTo.yaw - this.yaw), Math.cos(this.lookTo.yaw - this.yaw));
+        this.yaw += dy * 0.06;
+        this.pitch += (this.lookTo.pitch - this.pitch) * 0.06;
+        if (Math.abs(dy) < 0.01) this.lookTo = null;
+      }
       this.camera.rotation.set(this.pitch, this.yaw, 0);
     }
 

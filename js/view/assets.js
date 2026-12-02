@@ -54,7 +54,7 @@
     registerModel(key, json) { raw.models[key] = json; },
 
     // A CC0 glTF model (assets/models/<key>.js), parsed once. Use .clone(true) per placement:
-    // clones share geometry and materials. scene.userData.size is its bounding-box size in metres.
+    // clones share geometry and materials. scene.userData.size is its bounding-box size in meters.
     model(key) {
       const THREE = T();
       if (!models[key]) {
@@ -107,8 +107,8 @@
       return textures[id];
     },
 
-    // A physically based material covering a w x h metre surface with `key`. It is returned
-    // immediately with a flat placeholder colour, and its texture maps are filled in (sized to the
+    // A physically based material covering a w x h meter surface with `key`. It is returned
+    // immediately with a flat placeholder color, and its texture maps are filled in (sized to the
     // real-world tile size) as soon as they load. onReady fires once the maps are in.
     material(key, tier, w = 2, h = 2, opts = {}, onReady) {
       const THREE = T();

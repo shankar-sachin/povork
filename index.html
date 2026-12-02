@@ -25,14 +25,7 @@
     <div id="view-msg" hidden></div>
     <div id="view-tip">Drag to look around (or press left/right with an empty prompt). Click a glowing doorway to walk, or an object to examine it.</div>
     <div id="toolbar">
-      <label for="slot" class="sr">Save slot</label>
-      <select id="slot" aria-label="Save slot">
-        <option value="1">Slot 1</option>
-        <option value="2">Slot 2</option>
-        <option value="3">Slot 3</option>
-      </select>
-      <button id="btn-save" type="button" title="Save to the selected slot (same as typing SAVE)">Save</button>
-      <button id="btn-restore" type="button" title="Load the selected slot (same as typing RESTORE)">Load</button>
+      <button id="btn-saves" type="button" title="Save, load and autosaves (S)">Saves</button>
       <button id="btn-map" type="button" title="Show the map of rooms you've visited">Map</button>
       <button id="btn-rp" type="button" title="Third-person WASD mode with no typing">Roleplay</button>
       <button id="btn-gfx" type="button" title="Graphics quality and effects">Graphics</button>
@@ -52,14 +45,21 @@
       </label>
       <label class="gfx-row">Look
         <select id="gfx-style">
+          <option value="ink">Ink (inked color, graphic-novel style)</option>
           <option value="realistic">Realistic</option>
-          <option value="ink">Ink (inked colour, graphic-novel style)</option>
         </select>
       </label>
       <p id="gfx-auto" class="gfx-note"></p>
       <div id="gfx-switches"></div>
       <p class="gfx-note">Textures and skies are CC0 scans from Poly Haven. Changes apply instantly.</p>
     </div>
+    <div id="saves" hidden role="dialog" aria-label="Saved games">
+      <div class="gfx-head"><strong>Saves</strong><button id="saves-close" type="button" aria-label="Close">Close</button></div>
+      <button id="save-new" type="button" class="save-new">Save game</button>
+      <div id="save-list"></div>
+      <p class="gfx-note">The game also saves by itself as you explore. Saves stay in this browser. <button id="save-import" type="button" class="linkish">Load from a save code</button></p>
+    </div>
+    <div id="toast" hidden></div>
     <div id="loading" hidden>Loading textures...</div>
     <div id="storage-note" hidden>Browser storage is blocked here, so saves become a code you copy and paste back in to load.</div>
     <div id="export" hidden>
@@ -102,12 +102,13 @@
     import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
     import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
     import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 
     globalThis.THREE = Object.assign({}, THREE_NS, {
       EffectComposer, RenderPass, ShaderPass, GTAOPass, UnrealBloomPass, OutputPass, SMAAPass,
-      RGBELoader, GLTFLoader, RoundedBoxGeometry, BufferGeometryUtils,
+      RGBELoader, GLTFLoader, SkeletonUtils, RoundedBoxGeometry, BufferGeometryUtils,
     });
     if (globalThis.POV && globalThis.POV.resolveThree) globalThis.POV.resolveThree(globalThis.THREE);
   </script>
@@ -128,6 +129,7 @@
   <script src="js/view/characters.js"></script>
   <script src="js/view/nature.js"></script>
   <script src="js/view/props.js"></script>
+  <script src="js/view/villains.js"></script>
   <script src="js/view/renderer.js"></script>
   <script src="js/view/minimap.js"></script>
   <script src="js/view/sound.js"></script>

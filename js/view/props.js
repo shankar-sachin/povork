@@ -26,7 +26,7 @@
   }
   POV.faceIn = faceIn;
 
-  // Scatter positions in a ring or toward one side, avoiding the centre where the player stands.
+  // Scatter positions in a ring or toward one side, avoiding the center where the player stands.
   function scatter(n, seed, opts = {}) {
     const r = H().rand(seed);
     const out = [];
@@ -712,7 +712,7 @@
 
   // =====================================================================================
   // Textured versions: real CC0 materials via ctx.tex(key, widthMetres, heightMetres, opts).
-  // These replace the flat-colour builders above whenever the view supplies ctx.tex.
+  // These replace the flat-color builders above whenever the view supplies ctx.tex.
   // =====================================================================================
   const TX = (ctx, key, w, h, fallback, o = {}) =>
     ctx && ctx.tex ? ctx.tex(key, w, h, Object.assign({ placeholder: fallback }, o)) : mat(fallback, { flat: false });
@@ -1596,7 +1596,7 @@
 
   // ---- real CC0 models for objects ---------------------------------------------------------
   // Returns a group straight away and fills it in when the model has loaded.
-  //   h: target size in metres (height, or the longest side with fit: 'max')
+  //   h: target size in meters (height, or the longest side with fit: 'max')
   //   lay: rest on its flattest side; stand: longest side upright; first: only the first mesh
   function modelItem(key, h, o = {}) {
     const THREE = T();
@@ -1678,7 +1678,7 @@
   I['trunk of jewels'] = () => modelItem('chest', 0.5);
   I['brass bell'] = () => modelItem('vase', 0.2, { first: true });
 
-  // Fallback: a labelled crate-ish primitive with a stable colour derived from the name.
+  // Fallback: a labeled crate-ish primitive with a stable color derived from the name.
   function hashColor(name) {
     let h = 0;
     for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;

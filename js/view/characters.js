@@ -15,7 +15,7 @@
   // Physically based material. Options: r roughness, m metalness, e/ei emissive, op opacity,
   // double, flat (faceted), skin (soft sheen), wet (clearcoat, for eyes and teeth),
   // detail: CC0 texture key whose normal map adds surface grain (pores, weave, grain),
-  // detailMap: also use that texture's colour, tinted by `color` (cloth, leather, burlap).
+  // detailMap: also use that texture's color, tinted by `color` (cloth, leather, burlap).
   function mat(color, o = {}) {
     const THREE = T();
     const physical = o.skin || o.wet;
@@ -665,7 +665,7 @@
   }
 
   // =====================================================================================
-  // CYCLOPS: four metres of hungry. One tracking eye, jagged grin, hide tunic.
+  // CYCLOPS: four meters of hungry. One tracking eye, jagged grin, hide tunic.
   // =====================================================================================
   function cyclops() {
     const THREE = T();
@@ -1146,7 +1146,7 @@
       clock = t;
       const cam = ctx && ctx.camera;
       if (attackStart < 0) {
-        // Watching: hanging in the black a few metres off, drifting, blinking.
+        // Watching: hanging in the black a few meters off, drifting, blinking.
         const a = t * 0.12;
         if (cam) {
           const p = cam.getWorldPosition(new THREE.Vector3());

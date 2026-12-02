@@ -372,6 +372,24 @@
       };
     }
 
+    // A save taken while the game waits at its prompt (autosaves, the Saves panel). Unlike the
+    // SAVE command it does not pass through the parser, so it costs no turn and AGAIN is untouched.
+    checkpoint() {
+      if (!this.waiting) return null;
+      const snap = this.snapshot(this.pc);
+      snap.waiting = { text: this.waiting.text, parse: this.waiting.parse };
+      return snap;
+    }
+
+    // Load a checkpoint() save: the game is back at the prompt it was saved at.
+    resume(snap) {
+      if (!snap || !snap.waiting) throw new Error('That save can only be loaded with the RESTORE command.');
+      this.loadSnapshot(snap);
+      this.waiting = { text: snap.waiting.text, parse: snap.waiting.parse };
+      this.halted = false;
+      this.takeOutput();
+    }
+
     loadSnapshot(snap) {
       if (!snap || snap.format !== 'empire-below-zm/1') throw new Error('Not a save file for this game.');
       if (snap.release !== this.rw(0x02)) throw new Error('That save is from a different release of the game.');

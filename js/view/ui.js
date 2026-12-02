@@ -37,34 +37,24 @@
   function start() {
     const log = $('#log');
     const input = $('#cmd');
-    const slotSel = $('#slot');
     const hasStorage = storageOK();
+    let saveTarget = null; // which save the game's own SAVE / RESTORE commands should use next
     if (!hasStorage) $('#storage-note').hidden = false;
 
     const hooks = {
+      // The game's own SAVE / RESTORE instructions. With browser storage these are only reached for
+      // saves made before the Saves panel existed; without it, saving hands the player a code.
       onSave(snap) {
-        const slot = slotSel.value;
-        const data = JSON.stringify(snap);
-        if (hasStorage) {
-          try {
-            G.localStorage.setItem(SAVE_PREFIX + slot, data);
-            G.localStorage.setItem(SAVE_PREFIX + slot + '.meta', JSON.stringify({ when: Date.now(), room: zm.objName(zm.global(0)), score: zm.global(1), moves: zm.global(2) }));
-            refreshSlots();
-            return true;
-          } catch (e) {
-            /* fall through to the manual copy */
-          }
-        }
-        showExport(data);
+        showExport(JSON.stringify(snap));
         return true;
       },
       onRestore() {
-        const slot = slotSel.value;
         let data = null;
-        if (hasStorage) {
-          try { data = G.localStorage.getItem(SAVE_PREFIX + slot); } catch (e) { data = null; }
+        if (hasStorage && saveTarget) {
+          try { data = G.localStorage.getItem(SAVE_PREFIX + saveTarget); } catch (e) { data = null; }
         }
-        if (!data) data = G.prompt(hasStorage ? `Slot ${slot} is empty. Paste a save code instead (or cancel):` : 'Browser storage is unavailable. Paste a save code:');
+        saveTarget = null;
+        if (!data) data = G.prompt('Paste a save code:');
         if (!data) return null;
         try {
           return JSON.parse(data.trim());
@@ -189,6 +179,7 @@
     $('#gfx-style').addEventListener('change', (e) => POV.settings.setStyle(e.target.value));
     $('#btn-gfx').addEventListener('click', () => {
       $('#gfx').hidden = !$('#gfx').hidden;
+      $('#saves').hidden = true;
       refreshGfx();
     });
     $('#gfx-close').addEventListener('click', () => ($('#gfx').hidden = true));
@@ -220,12 +211,15 @@
 
     function flags(text) {
       // Visual-only states inferred from what the game just said.
+      if (POV.villains) POV.villains.hear(text);
       if (!view) return;
       const f = view.flags;
       if (/troll .*(unconscious|knocked out|out cold)|unconscious troll/i.test(text)) f.trollOut = true;
       if (/troll .*(stirs|regains|awake)|troll, now wide awake/i.test(text)) f.trollOut = false;
       if (/cyclops .*(fall(s|en)? asleep|sleeping|snor)/i.test(text)) f.cyclopsAsleep = true;
       if (/cyclops .*(wakes|awakens|yawns)/i.test(text)) f.cyclopsAsleep = false;
+      if (/thief[^.]*(unconscious|knocked out|out cold)|unconscious thief/i.test(text)) f.thiefOut = true;
+      if (/(thief|robber)[^.]*(revives|recovers|regains|comes to)/i.test(text)) f.thiefOut = false;
       if (/sluice gates open|water pours through the dam|reservoir is empty|now be dry/i.test(text)) f.reservoirDrained = true;
       if (/sluice gates close|reservoir.*fill|water level is now quite high/i.test(text)) f.reservoirDrained = false;
     }
@@ -281,8 +275,21 @@
       return { dir: DIRS[w] || null };
     }
 
-    function run(cmd) {
+    function run(cmd, raw) {
       if (busy) return;
+      // SAVE and RESTORE typed at the prompt use the same saves as the panel (no storage: the game's own)
+      if (!raw && hasStorage && /^\s*(save|restore)\s*$/i.test(cmd)) {
+        print('> ' + cmd.trim(), 'echo');
+        if (/save/i.test(cmd)) {
+          if (saveGame()) print('[Saved.]', 'note');
+        } else {
+          const all = listSaves();
+          const latest = all.find((x) => x.kind !== 'auto') || all[0]; // your own last save, else the autosave
+          if (latest) loadGame(latest.id);
+          else print('[There are no saved games yet.]', 'note');
+        }
+        return;
+      }
       if (!zm.waiting) {
         if (zm.halted && /^\s*restart\s*$/i.test(cmd)) {
           zm.reset();
@@ -306,8 +313,14 @@
         console.error(e);
         return;
       }
-      const out = zm.takeOutput().replace(/\n>\s*$/, '').replace(/^\s*\n/, '');
+      const rawOut = zm.takeOutput();
+      const out = rawOut.replace(/\n>\s*$/, '').replace(/^\s*\n/, '');
       after(out, guessMove(clean, before, zm.global(0)));
+      // autosave on arriving somewhere new, when the game is back at its ordinary prompt
+      if (hasStorage && !busy && zm.waiting && />\s*$/.test(rawOut) && before !== zm.global(0) && zm.global(2) - lastAuto >= 5) {
+        lastAuto = zm.global(2);
+        if (saveGame('auto', 'auto', true)) setTimeout(() => refreshThumb('auto'), 1800); // once the new room has faded in
+      }
       if (zm.status.room !== world.names[zm.global(0)]) status();
     }
 
@@ -346,14 +359,150 @@
       if (document.activeElement !== input && e.key.length === 1 && !e.metaKey && !e.ctrlKey) input.focus();
     });
 
-    // ---- save slots -------------------------------------------------------------------
-    function refreshSlots() {
-      for (const opt of slotSel.options) {
-        let meta = null;
-        if (hasStorage) {
-          try { meta = JSON.parse(G.localStorage.getItem(SAVE_PREFIX + opt.value + '.meta') || 'null'); } catch (e) { meta = null; }
+    // ---- saves ------------------------------------------------------------------------
+    // Each save is a checkpoint of the game at its prompt, with a card: room, score, moves, time
+    // and a small picture of the view. One card is the autosave.
+    const MAX_SAVES = 12;
+    let lastAuto = 0;
+    function readMeta(id) {
+      try { return JSON.parse(G.localStorage.getItem(SAVE_PREFIX + id + '.meta') || 'null'); } catch (e) { return null; }
+    }
+    function listSaves() {
+      if (!hasStorage) return [];
+      const out = [];
+      try {
+        for (let i = 0; i < G.localStorage.length; i++) {
+          const k = G.localStorage.key(i);
+          if (!k || !k.startsWith(SAVE_PREFIX) || !k.endsWith('.meta')) continue;
+          const id = k.slice(SAVE_PREFIX.length, -5);
+          const meta = readMeta(id);
+          if (meta) out.push(Object.assign({ id }, meta));
         }
-        opt.textContent = meta ? `Slot ${opt.value}: ${meta.room}, ${meta.score} pts` : `Slot ${opt.value}: empty`;
+      } catch (e) { /* storage went away */ }
+      return out.sort((a, b) => b.when - a.when);
+    }
+    function removeSave(id) {
+      try { G.localStorage.removeItem(SAVE_PREFIX + id); G.localStorage.removeItem(SAVE_PREFIX + id + '.meta'); } catch (e) { /* ignore */ }
+    }
+    function toast(text) {
+      const t = $('#toast');
+      t.textContent = text;
+      t.hidden = false;
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => (t.hidden = true), 1800);
+    }
+    function saveGame(id, kind = 'manual', quiet = false) {
+      if (!hasStorage) { run('save', true); return false; } // the game's own SAVE shows a code to copy
+      const snap = zm.checkpoint();
+      if (!snap) { if (!quiet) toast('Nothing to save right now.'); return false; }
+      id = id || 's' + Date.now().toString(36);
+      const meta = { when: Date.now(), room: zm.objName(zm.global(0)), score: zm.global(1), moves: zm.global(2), kind, thumb: view && kind !== 'auto' ? view.thumbnail() : (readMeta(id) || {}).thumb || '' };
+      const write = () => {
+        G.localStorage.setItem(SAVE_PREFIX + id, JSON.stringify(snap));
+        G.localStorage.setItem(SAVE_PREFIX + id + '.meta', JSON.stringify(meta));
+      };
+      try {
+        write();
+      } catch (e) {
+        // out of room: drop the oldest saves and try once more
+        const old = listSaves().filter((x) => x.kind !== 'auto' && x.id !== id).slice(-3);
+        old.forEach((x) => removeSave(x.id));
+        try { write(); } catch (e2) { if (!quiet) showExport(JSON.stringify(snap)); return false; }
+      }
+      listSaves().filter((x) => x.kind !== 'auto').slice(MAX_SAVES).forEach((x) => removeSave(x.id));
+      renderSaves();
+      if (!quiet) toast('Game saved');
+      return true;
+    }
+    function refreshThumb(id) {
+      const meta = readMeta(id);
+      if (!meta || !view) return;
+      meta.thumb = view.thumbnail();
+      try { G.localStorage.setItem(SAVE_PREFIX + id + '.meta', JSON.stringify(meta)); } catch (e) { /* keep the old picture */ }
+      if (!$('#saves').hidden) renderSaves();
+    }
+    function loadGame(id) {
+      if (busy) return;
+      let snap = null;
+      try { snap = JSON.parse(G.localStorage.getItem(SAVE_PREFIX + id)); } catch (e) { snap = null; }
+      if (!snap) { toast('That save could not be read.'); return; }
+      $('#saves').hidden = true;
+      if (!snap.waiting) {
+        // a save made by the game's own SAVE command: only its RESTORE can load it
+        if (!zm.waiting) { zm.reset(); zm.run(); zm.takeOutput(); }
+        saveTarget = id;
+        run('restore', true);
+        return;
+      }
+      try {
+        zm.resume(snap);
+      } catch (e) {
+        toast(e.message);
+        return;
+      }
+      lastAuto = zm.global(2);
+      input.placeholder = 'What do you do?';
+      print(`[Loaded: ${zm.objName(zm.global(0))}, score ${zm.global(1)} in ${zm.global(2)} moves. Type LOOK to see where you are.]`, 'note');
+      status();
+      const s2 = world.snapshot();
+      if (view) { view.flags = {}; view.update(s2); }
+      $('#grue-warn').hidden = s2.lit;
+      if (roleplay) roleplay.onText('');
+      toast('Game loaded');
+    }
+    function ago(when) {
+      const m = Math.round((Date.now() - when) / 60000);
+      if (m < 1) return 'just now';
+      if (m < 60) return m + ' min ago';
+      if (m < 60 * 24) return Math.round(m / 60) + ' h ago';
+      return new Date(when).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+    function renderSaves() {
+      const list = $('#save-list');
+      list.textContent = '';
+      const saves = listSaves();
+      if (!saves.length) {
+        const p = document.createElement('p');
+        p.className = 'save-empty';
+        p.textContent = hasStorage ? 'No saves yet. The game will also save by itself as you explore.' : 'Browser storage is blocked here, so saving gives you a code to keep instead.';
+        list.appendChild(p);
+        return;
+      }
+      for (const sv of saves) {
+        const card = document.createElement('div');
+        card.className = 'save-card';
+        const thumb = document.createElement(sv.thumb ? 'img' : 'div');
+        thumb.className = 'save-thumb';
+        if (sv.thumb) { thumb.src = sv.thumb; thumb.alt = ''; }
+        const body = document.createElement('div');
+        const room = document.createElement('div');
+        room.className = 'save-room';
+        room.textContent = sv.room || 'Saved game';
+        if (sv.kind === 'auto') {
+          const tag = document.createElement('span');
+          tag.className = 'save-tag';
+          tag.textContent = 'Autosave';
+          room.appendChild(tag);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'save-meta';
+        meta.textContent = `${sv.score} points · ${sv.moves} moves · ${ago(sv.when)}`;
+        const actions = document.createElement('div');
+        actions.className = 'save-actions';
+        const btn = (label, cls, fn) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          if (cls) b.className = cls;
+          b.addEventListener('click', fn);
+          actions.appendChild(b);
+        };
+        btn('Load', 'primary', () => loadGame(sv.id));
+        if (sv.kind !== 'auto') btn('Overwrite', '', () => saveGame(sv.id));
+        btn('Delete', 'danger', () => { removeSave(sv.id); renderSaves(); });
+        body.append(room, meta, actions);
+        card.append(thumb, body);
+        list.appendChild(card);
       }
     }
     function showExport(data) {
@@ -363,15 +512,33 @@
       $('#export-text').select();
     }
     $('#export-close').addEventListener('click', () => ($('#export').hidden = true));
-    $('#btn-save').addEventListener('click', () => run('save'));
-    $('#btn-restore').addEventListener('click', () => run('restore'));
+    $('#btn-saves').addEventListener('click', () => {
+      $('#saves').hidden = !$('#saves').hidden;
+      $('#gfx').hidden = true;
+      renderSaves();
+    });
+    $('#saves-close').addEventListener('click', () => ($('#saves').hidden = true));
+    $('#save-new').addEventListener('click', () => saveGame());
+    $('#save-import').addEventListener('click', () => {
+      const code = G.prompt('Paste a save code:');
+      if (!code) return;
+      let snap = null;
+      try { snap = JSON.parse(code.trim()); } catch (e) { snap = null; }
+      if (!snap || !snap.dynamic) { toast('That is not a save code.'); return; }
+      if (!hasStorage) { run('restore', true); return; }
+      const id = 's' + Date.now().toString(36);
+      try {
+        G.localStorage.setItem(SAVE_PREFIX + id, JSON.stringify(snap));
+        G.localStorage.setItem(SAVE_PREFIX + id + '.meta', JSON.stringify({ when: Date.now(), room: 'Imported save', score: '?', moves: '?', kind: 'manual', thumb: '' }));
+      } catch (e) { toast('No room left to store that save.'); return; }
+      loadGame(id);
+    });
     $('#btn-sound').addEventListener('click', () => POV.sound && POV.sound.toggle($('#btn-sound')));
     $('#btn-map').addEventListener('click', () => {
       const m = $('#minimap');
       m.hidden = !m.hidden;
       minimap.draw(zm.global(0));
     });
-    refreshSlots();
 
     // Hide the tip after the first few commands.
     setTimeout(() => $('#view-tip').classList.add('gone'), 15000);

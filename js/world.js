@@ -133,6 +133,8 @@
           if (o.invisible) continue;
           o.depth = depth;
           o.holder = holder;
+          // what a creature is holding (its things are not listed as visible objects)
+          if (zm.attr(c, ATTR.ACTOR)) o.carrying = this.children(c).map((k) => zm.objName(k));
           visible.push(o);
           if ((o.container && (o.open || o.transparent)) || o.surface || o.vehicle) walk(c, depth + 1, c);
         }
