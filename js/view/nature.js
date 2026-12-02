@@ -117,6 +117,21 @@
 
   const N = {
     wind,
+    swaying: [],
+    // called every frame: gusty wind through every registered tree
+    updateSway(t) {
+      const gust = 0.6 + 0.4 * Math.sin(t * 0.23) + 0.25 * Math.sin(t * 0.61 + 1.3);
+      for (const s of N.swaying) {
+        const a = t * 0.9 + s.phase;
+        s.g.rotation.z = Math.sin(a) * 0.012 * gust / s.stiff;
+        s.g.rotation.x = Math.cos(a * 0.8) * 0.009 * gust / s.stiff;
+        for (let i = 0; i < s.limbs.length; i++) {
+          const l = s.limbs[i];
+          l.m.rotation.x = l.x + Math.sin(t * 1.7 + s.phase + i * 1.9) * 0.03 * gust;
+          l.m.rotation.z = l.z + Math.cos(t * 1.4 + s.phase + i * 2.3) * 0.03 * gust;
+        }
+      }
+    },
 
     // Instanced grass tufts around the player. density 0..1 scales the count.
     grass(density, opts = {}) {
@@ -214,6 +229,9 @@
         crowns.push(new THREE.Vector3(Math.cos(a) * Math.sin(tilt) * len, y0 + Math.cos(tilt) * len, Math.sin(a) * Math.sin(tilt) * len));
       }
       crowns.push(new THREE.Vector3(0, height * 0.75, 0));
+      // register for wind: the whole tree rocks from its base and each branch flexes on its own
+      const limbs = g.children.filter((c) => c.geometry && c.geometry.type === 'CylinderGeometry' && c !== trunk).map((m) => ({ m, x: m.rotation.x, z: m.rotation.z }));
+      N.swaying.push({ g, limbs, phase: seed * 0.37, stiff: 6 / height });
       // canopy: leaf cards clustered around each branch tip
       const cards = Math.round(26 * crowns.length * (ctx.foliage ?? 1));
       if (cards > 0) {

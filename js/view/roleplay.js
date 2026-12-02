@@ -179,51 +179,13 @@
       return root;
     }
 
-    // A real rigged person (Microsoft Rocketbox, MIT). The skeleton is posed in code: arms brought
-    // down from the T-pose, a walk cycle on the leg and arm bones, and a lantern in the right hand.
+    // A real rigged person (see js/view/human.js): walk cycle on his skeleton, lantern in hand.
     loadHuman() {
-      const THREE = G.THREE;
-      POV.assets.model('adventurer').then((scene) => {
-        const root = new THREE.Group();
-        const holder = new THREE.Group();
-        holder.add(scene);
-        root.add(holder);
-        root.updateMatrixWorld(true);
-        const bone = (n) => scene.getObjectByName('Bip01_' + n);
-        const wp = (o) => o.getWorldPosition(new THREE.Vector3());
-        // turn him to face +z, stand him on the floor, scale to a 1.78 m person
-        const f = wp(bone('L_Toe0')).sub(wp(bone('L_Foot')));
-        holder.rotation.y = -Math.atan2(f.x, f.z);
-        root.updateMatrixWorld(true);
-        const feet = Math.min(wp(bone('L_Toe0')).y, wp(bone('R_Toe0')).y);
-        const k = 1.62 / (wp(bone('Head')).y - feet);
-        holder.scale.setScalar(k);
-        holder.position.y = -feet * k + 0.03;
-        root.updateMatrixWorld(true);
-        const side = Math.sign(wp(bone('L_UpperArm')).x) || 1; // which way is his left
-        const rig = {};
-        for (const n of ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'Spine1', 'Head']) {
-          const b = bone(n);
-          if (!b) continue;
-          const A = b.getWorldQuaternion(new THREE.Quaternion()); // rest orientation in the avatar's frame
-          rig[n] = { b, rest: b.quaternion.clone(), A, Ai: A.clone().invert() };
-        }
-        // rest directions of each arm segment, so poses can aim them instead of guessing angles
-        const dir = (a, b2) => wp(bone(b2)).sub(wp(bone(a))).normalize();
-        const arms = {
-          L: { upper: dir('L_UpperArm', 'L_Forearm'), fore: dir('L_Forearm', 'L_Hand'), s: side },
-          R: { upper: dir('R_UpperArm', 'R_Forearm'), fore: dir('R_Forearm', 'R_Hand'), s: -side },
-        };
-        scene.traverse((o) => {
-          if (!o.isMesh) return;
-          o.castShadow = true;
-          o.receiveShadow = true;
-          o.frustumCulled = false;
-          if (o.material) { o.material.roughness = 0.8; o.material.metalness = 0; }
-        });
+      POV.human.load('adventurer').then((h) => {
+        const root = h.root;
         const lantern = POV.items.model('lantern', 0.3, {});
         root.add(lantern);
-        root.userData = { rig, side, arms, lantern, hand: bone('R_Hand'), phase: 0, human: true };
+        root.userData = { h, rig: true, lantern, phase: 0, human: true };
         const old = this.avatar;
         if (old) {
           root.position.copy(old.position);
@@ -237,42 +199,24 @@
     }
 
     animateHuman(u, sw, moving, t) {
-      const THREE = G.THREE;
-      const X = this._x || (this._x = new THREE.Vector3(1, 0, 0));
-      const Z = this._z || (this._z = new THREE.Vector3(0, 0, 1));
-      const q = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
-      // W is a rotation in the avatar's own frame (x = his left, z = forward); negative x-angles swing forward
-      const pose = (n, W) => {
-        const r = u.rig[n];
-        if (r) r.b.quaternion.copy(r.rest).multiply(r.Ai.clone().multiply(W).multiply(r.A));
-      };
+      const h = u.h;
       const breathe = Math.sin(t * 1.4) * 0.012;
-      pose('L_Thigh', q(X, -sw * 0.48));
-      pose('R_Thigh', q(X, sw * 0.48));
-      pose('L_Calf', q(X, Math.max(0, -sw) * 0.85 + (moving ? 0.08 : 0)));
-      pose('R_Calf', q(X, Math.max(0, sw) * 0.85 + (moving ? 0.08 : 0)));
-      // Arms: aim the upper arm, then the forearm, at target directions (x = out to that side, z = forward).
+      // negative rx swings a leg forward
+      h.pose('L_Thigh', h.rx(-sw * 0.48));
+      h.pose('R_Thigh', h.rx(sw * 0.48));
+      h.pose('L_Calf', h.rx(Math.max(0, -sw) * 0.85 + (moving ? 0.08 : 0)));
+      h.pose('R_Calf', h.rx(Math.max(0, sw) * 0.85 + (moving ? 0.08 : 0)));
       const carry = u.lantern.visible;
-      const aim = (key, swing, up, fore) => {
-        const arm = u.arms[key];
-        const v = (t) => new THREE.Vector3(t[0] * arm.s, t[1], t[2]).normalize();
-        const Wp = q(X, swing).multiply(new THREE.Quaternion().setFromUnitVectors(arm.upper, v(up)));
-        pose(key + '_UpperArm', Wp);
-        const want = v(fore).applyQuaternion(q(X, swing)).applyQuaternion(Wp.clone().invert());
-        pose(key + '_Forearm', new THREE.Quaternion().setFromUnitVectors(arm.fore, want));
-      };
       // left arm hangs and swings opposite the left leg
-      aim('L', sw * 0.4, [0.14, -1, 0.02], [0.08, -1, 0.22 + Math.max(0, -sw) * 0.3]);
+      h.aim('L', sw * 0.4, [0.14, -1, 0.02], [0.08, -1, 0.22 + Math.max(0, -sw) * 0.3]);
       // right arm: holds the lantern out in front, or swings like the left
-      if (carry) aim('R', 0, [0.16, -1, 0.5], [0.02, -0.25, 1]);
-      else aim('R', -sw * 0.4, [0.14, -1, 0.02], [0.08, -1, 0.22 + Math.max(0, sw) * 0.3]);
-      pose('Spine1', q(X, breathe + (moving ? 0.05 : 0)));
-      pose('Head', q(X, -breathe * 0.5));
+      if (carry) h.aim('R', 0, [0.16, -1, 0.5], [0.02, -0.25, 1]);
+      else h.aim('R', -sw * 0.4, [0.14, -1, 0.02], [0.08, -1, 0.22 + Math.max(0, sw) * 0.3]);
+      h.pose('Spine1', h.rx(breathe + (moving ? 0.05 : 0)));
+      h.pose('Head', h.rx(-breathe * 0.5));
       this.avatar.position.y = moving ? Math.abs(Math.cos(u.phase)) * 0.025 : 0;
-      // hang the lantern from his hand
-      if (carry && u.hand) {
-        this.avatar.updateMatrixWorld(true);
-        const hp = this.avatar.worldToLocal(u.hand.getWorldPosition(new THREE.Vector3()));
+      if (carry) {
+        const hp = h.local('R_Hand');
         u.lantern.position.set(hp.x, hp.y - 0.34, hp.z + 0.02);
       }
     }

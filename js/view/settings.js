@@ -42,13 +42,21 @@
         this.mode = s.mode || 'auto';
         this.overrides = s.overrides || {};
         if (s.autoPreset) this.autoPreset = s.autoPreset;
+        if (s.style) this.style = s.style;
       }
     },
     save() {
-      try { G.localStorage.setItem(KEY, JSON.stringify({ mode: this.mode, overrides: this.overrides, autoPreset: this.autoPreset })); } catch (e) { /* ignore */ }
+      try { G.localStorage.setItem(KEY, JSON.stringify({ mode: this.mode, overrides: this.overrides, autoPreset: this.autoPreset, style: this.style })); } catch (e) { /* ignore */ }
     },
     preset() { return this.mode === 'auto' ? this.autoPreset : this.mode; },
-    values() { return Object.assign({}, PRESETS[this.preset()], this.overrides); },
+    // style ('realistic' or 'ink') is independent of the quality preset
+    style: 'realistic',
+    values() { return Object.assign({ style: this.style }, PRESETS[this.preset()], this.overrides); },
+    setStyle(st) {
+      this.style = st;
+      this.save();
+      this.emit();
+    },
     set(mode) {
       this.mode = mode;
       this.overrides = {};

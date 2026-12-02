@@ -50,6 +50,9 @@ tools, statues; all CC0, from Poly Haven), image-based lighting, soft shadows, a
 
 The **Graphics** button opens the settings:
 
+- **Look:** Realistic, or **Ink**: ink outlines and hatched shadows over colour washes, like a
+  graphic novel. It's a post-process pass, so every room and roleplay mode get it.
+
 - **Auto** (default) reads your GPU, memory and screen, picks a preset, then keeps watching the
   frame rate: it steps down a level if things stay under 45 fps and back up when there's headroom.
 - **Low / Medium / High / Ultra** presets.

@@ -1189,9 +1189,31 @@
     return root;
   }
 
+  // The thief: no face, no detail, just a tall black shape with two pale eyes and the glint
+  // of a blade. Built from the hooded figure, stretched gaunt and painted out to a silhouette.
+  function thiefShadow() {
+    const THREE = T();
+    const root = thief();
+    const black = new THREE.MeshBasicMaterial({ color: 0x020203 });
+    const glint = new THREE.MeshStandardMaterial({ color: 0xcfd8e0, metalness: 1, roughness: 0.15 });
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material;
+      const glows = m && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.5;
+      let p = o, isBlade = false;
+      while (p) { if (p.userData && p.userData.kind === 'stiletto') isBlade = true; p = p.parent; }
+      if (glows) return; // the eyes stay lit
+      o.material = isBlade ? glint : black;
+    });
+    root.scale.set(0.95, 1.18, 0.95);
+    root.userData.height = 2.2;
+    return root;
+  }
+
   POV.characters = {
     troll,
-    thief,
+    thief: thiefShadow,
+    thiefFigure: thief,
     cyclops,
     bat,
     spirits,

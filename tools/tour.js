@@ -20,6 +20,8 @@ const gfx = opt('--gfx', 'medium');
 const only = opt('--rooms', '');
 const [W, H] = opt('--size', '960x540').split('x').map(Number);
 const settle = +opt('--settle', '5000');
+const style = opt('--style', '');
+const withObj = opt('--with', ''); // e.g. --with thief: drop that creature into every room toured
 fs.mkdirSync(out, { recursive: true });
 
 (async () => {
@@ -28,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FILE_NOT_FOUND/.test(m.text())) errors.push(m.text()); });
-  await page.goto('file://' + path.join(root, 'index.html') + '?shots&seed=1&gfx=' + gfx);
+  await page.goto('file://' + path.join(root, 'index.html') + '?shots&seed=1&gfx=' + gfx + (style ? '&style=' + style : ''));
   await page.waitForFunction(() => window.__povork && window.__povork.view, null, { timeout: 60000 });
   const rooms = await page.evaluate(() => {
     const w = window.__povork.world;
@@ -39,8 +41,13 @@ fs.mkdirSync(out, { recursive: true });
   const report = [];
   for (const r of wanted) {
     const before = errors.length;
-    const info = await page.evaluate((room) => {
+    const info = await page.evaluate(([room, withObj]) => {
       const { zm, world, run } = window.__povork;
+      if (withObj && world.byName[withObj]) {
+        const o = world.byName[withObj][0];
+        zm.setAttr(o, 7, false); // clear INVISIBLE
+        zm.insertObj(o, room);
+      }
       const lamp = world.byName['brass lantern'][0];
       zm.insertObj(lamp, world.player); // carry the lantern...
       zm.setAttr(lamp, 19, true); // ...switched on (ONBIT)
@@ -48,7 +55,7 @@ fs.mkdirSync(out, { recursive: true });
       zm.setGlobal(0, room); // HERE
       run('look');
       return world.snapshot().lit;
-    }, r.id);
+    }, [r.id, withObj]);
     await page.waitForTimeout(settle);
     const n = seen.has(r.name) ? `${r.name}-${r.id}` : r.name;
     seen.add(r.name);

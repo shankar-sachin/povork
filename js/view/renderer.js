@@ -26,14 +26,54 @@
       tint: { value: new G.THREE.Vector3(1, 1, 1) },
       saturation: { value: 1 }, contrast: { value: 1 }, vignette: { value: 0.3 }, grain: { value: 0 },
       chroma: { value: 0 }, time: { value: 0 }, flash: { value: 0 },
+      ink: { value: 0 }, inkGain: { value: 1 }, resolution: { value: new G.THREE.Vector2(1280, 720) }, dpr: { value: 1 },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
       uniform sampler2D tDiffuse; uniform vec3 tint; uniform float saturation, contrast, vignette, grain, chroma, time, flash;
+      uniform float ink, inkGain, dpr; uniform vec2 resolution;
       varying vec2 vUv;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+      float tap(vec2 o){ return lum(texture2D(tDiffuse, vUv + o / resolution).rgb); }
       void main(){
         vec2 d = vUv - 0.5; float r = length(d);
+        if (ink > 0.5) {
+          // Ink style: black ink on paper. Outlines from a Sobel filter, tone from layered hatching.
+          float w = 1.4 * dpr;
+          float tl = tap(vec2(-w, w)), tm = tap(vec2(0.0, w)), tr = tap(vec2(w, w));
+          float ml = tap(vec2(-w, 0.0)), mr = tap(vec2(w, 0.0));
+          float bl = tap(vec2(-w, -w)), bm = tap(vec2(0.0, -w)), br = tap(vec2(w, -w));
+          float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
+          float gy = -tl - 2.0 * tm - tr + bl + 2.0 * bm + br;
+          float edge = smoothstep(0.3, 0.6, length(vec2(gx, gy)) * inkGain);
+          vec3 src = texture2D(tDiffuse, vUv).rgb;
+          vec2 fc = vUv * resolution / dpr;
+          // tone comes from a blurred copy, so surface texture doesn't turn into speckle
+          float b2 = 3.5 * dpr;
+          float soft = (lum(src) * 2.0 + tl + tm + tr + ml + mr + bl + bm + br
+            + tap(vec2(-b2, 0.0)) + tap(vec2(b2, 0.0)) + tap(vec2(0.0, -b2)) + tap(vec2(0.0, b2))) / 14.0;
+          float L = clamp(pow(soft * inkGain, 0.85), 0.0, 1.0);
+          L += (hash(floor(fc / 5.0)) - 0.5) * 0.035; // a slight wobble so hatching breaks up like a pen
+          float dark = 0.0;
+          if (L < 0.52) dark = max(dark, step(0.62, fract((fc.x + fc.y) / 7.0)));
+          if (L < 0.33) dark = max(dark, step(0.62, fract((fc.x - fc.y) / 7.0)));
+          if (L < 0.17) dark = 1.0;
+          dark = max(dark, edge);
+          vec3 paper = vec3(0.93, 0.89, 0.8) * (0.955 + 0.045 * hash(fc + 3.7));
+          // colour: a flat wash in the scene's own hue, stepped into a few tones like printed ink
+          vec3 hue = clamp(src / max(lum(src), 0.05), 0.0, 2.2);
+          float Lq = floor(L * 4.0 + 0.5) / 4.0;
+          vec3 wash = paper * clamp(hue * (0.3 + 0.8 * Lq), 0.0, 1.25);
+          wash = mix(vec3(lum(wash)), wash, 0.85);
+          // the ink itself is a deep shade of the local colour, never flat black
+          vec3 inkc = mix(vec3(0.07, 0.06, 0.07), hue * 0.11, 0.55);
+          vec3 col = mix(wash, inkc, dark * 0.86);
+          col *= 1.0 - 0.3 * smoothstep(0.4, 0.95, r);
+          col = mix(col, vec3(0.6, 0.02, 0.01), flash);
+          gl_FragColor = vec4(col, 1.0);
+          return;
+        }
         vec3 c;
         if (chroma > 0.0) {
           vec2 off = d * chroma * (1.0 + r * 6.0);
@@ -94,6 +134,7 @@
       this.settings = POV.settings;
       this.settings.detect(r);
       if (opts.preset) this.settings.mode = opts.preset;
+      if (opts.style) this.settings.style = opts.style;
       this.gfx = this.settings.values();
       this.settings.onChange((v) => this.applySettings(v));
       this.scene = new THREE.Scene();
@@ -139,6 +180,11 @@
       if (this.composer) {
         this.composer.setPixelRatio(this.pixelRatio());
         this.composer.setSize(w, h);
+      }
+      if (this.gradePass) {
+        const pr = this.pixelRatio();
+        this.gradePass.uniforms.resolution.value.set(w * pr, h * pr);
+        this.gradePass.uniforms.dpr.value = pr;
       }
       this.size = [w, h];
     }
@@ -205,6 +251,9 @@
       u.vignette.value = on ? gr.vignette : 0.2;
       u.grain.value = this.gfx.grain ? gr.grain : 0;
       u.chroma.value = on ? gr.chroma : 0;
+      // Ink style: lamp-lit rooms get their tones lifted so the lit pool reads on paper
+      u.ink.value = this.gfx.style === 'ink' ? 1 : 0;
+      u.inkGain.value = mood.inkGain ?? (mood.indoor ? 1.7 : 1.05);
     }
 
     // Sky lighting (image-based) for a mood, cached per sky.
@@ -365,6 +414,7 @@
       this.windowProp = null;
       this.gaps = [];
       this.hovered = null;
+      POV.nature.swaying = [];
     }
 
     build(snap) {
@@ -1315,6 +1365,7 @@
       this.lastFrame = now;
       const t = (now - this.t0) / 1000;
       POV.wind.value = t;
+      POV.nature.updateSway(t);
       if (this.rp && this.rp.active) this.rp.update(dt, t);
       this.applyCamera();
       for (const a of this.animated) a.update(t, this.camera, dt);

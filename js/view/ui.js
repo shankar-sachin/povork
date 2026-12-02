@@ -96,6 +96,7 @@
         view = new POV.View($('#view'), {
           preserve: params.has('shots'), // keep frames readable for screenshot tests
           preset: params.get('gfx') || null, // ?gfx=low|medium|high|ultra forces a preset (tests)
+          style: params.get('style') || null, // ?style=ink forces the ink look (tests)
           onCommand: (cmd) => run(cmd),
           onSettings: () => refreshGfx(),
           onFade: (rebuild) => {
@@ -143,6 +144,7 @@
       const S = POV.settings;
       if (!S) return;
       $('#gfx-preset').value = S.mode;
+      $('#gfx-style').value = S.style;
       const hw = S.hardware;
       $('#gfx-auto').textContent = S.mode === 'auto'
         ? `Auto picked ${S.autoPreset.toUpperCase()}${hw && hw.gpu ? ' for ' + hw.gpu : ''}. It steps down if the frame rate drops and back up when there's headroom.`
@@ -184,6 +186,7 @@
       }
     }
     $('#gfx-preset').addEventListener('change', (e) => POV.settings.set(e.target.value));
+    $('#gfx-style').addEventListener('change', (e) => POV.settings.setStyle(e.target.value));
     $('#btn-gfx').addEventListener('click', () => {
       $('#gfx').hidden = !$('#gfx').hidden;
       refreshGfx();
