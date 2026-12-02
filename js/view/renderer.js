@@ -1155,12 +1155,26 @@
       const fixedSpots = {
         'trophy case': () => { const s = this.sideFor('north', look); const [sx, sz] = POV.SIDE[s === 'n' ? 'e' : 'n']; return { pos: new THREE.Vector3(sx * (look.size[0] / 2 - 0.5), 0, sz * (look.size[2] / 2 - 0.5)), rot: POV.faceIn(s === 'n' ? 'e' : 'n') }; },
         'small mailbox': () => ({ pos: fwd(2.6, -1.4), rot: facing }),
-        carpet: () => ({ pos: new THREE.Vector3(0, 0, 0.6), rot: 0 }),
-        'trap door': () => ({ pos: new THREE.Vector3(0, 0, -1.6), rot: 0 }),
+        // the rug lies over the trap door until it is moved, then it sits to one side
+        carpet: () => ({ pos: floorHole ? floorHole.clone().add(new THREE.Vector3(trapShown ? 2.3 : 0, -floorHole.y, trapShown ? 0.4 : 0)) : new THREE.Vector3(0, 0, 0.6), rot: trapShown ? 0.25 : 0 }),
+        'trap door': () => ({ pos: floorHole ? floorHole.clone().setY(0) : new THREE.Vector3(0, 0, -1.6), rot: 0 }),
+        // the leaves hide the grating until they are moved, then lie heaped beside it
+        'pile of leaves': () => {
+          const hasGrating = snap.scenery.some((x) => x.name === 'grating');
+          if (!hasGrating) return { pos: fwd(2.4), rot: 0 };
+          const spot = floorHole ? floorHole.clone().setY(0) : new THREE.Vector3(0, 0, -1.6); // where the grating is drawn
+          return { pos: spot.add(new THREE.Vector3(gratingShown ? 1.7 : 0, 0, gratingShown ? 0.6 : 0)), rot: 0 };
+        },
         grating: () => ({ pos: new THREE.Vector3(0, 0, -1.6), rot: 0 }),
         machine: () => ({ pos: fwd(2.4), rot: facing }),
         basket: () => ({ pos: fwd(2, 1.2), rot: 0 }),
       };
+      const floorHole = this.lastHole && this.lastHole.rotation.x < 0 ? this.lastHole.position : null;
+      const trapShown = snap.objects.some((x) => x.name === 'trap door');
+      const gratingShown = snap.scenery.some((x) => x.name === 'grating' && !x.invisible);
+      // A trap door draws its own opening; one still hidden under the rug (or a grating still under
+      // its leaves) leaves no hole at all.
+      if (floorHole && (trapShown || snap.objects.some((x) => x.name === 'carpet') || (!gratingShown && snap.objects.some((x) => x.name === 'pile of leaves')))) this.lastHole.visible = false;
       const vehicleId = snap.vehicle && snap.vehicle.id;
       const tables = [];
       this.roomGroup.traverse((c) => { if (c.userData.surfaceY) tables.push(c); });

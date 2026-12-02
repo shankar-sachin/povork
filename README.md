@@ -38,6 +38,7 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 | `js/view/arms.js` | Blades built by hand in code: the elvish sword, nasty knife and rusty knife (from reference photos of real objects) and the bloody axe. |
 | `js/view/treasures.js` | The treasures, built by hand in code: the jeweled egg, cut stones, platinum bar, bracelet, crystal skull, jade figurine, pot of gold, coins, bauble, scarab, canary, trident, sceptre, chalice, painting, ivory torch, gold coffin, plus the bell, lunch and garlic. |
 | `js/view/gear.js` | Everyday gear built by hand in code: rope, shovel, brown sack, glass bottle and water, leaflet, black book, candles. |
+| `js/view/fixtures.js` | Fixtures built by hand in code: mailbox, front door with its lion knocker, pile of leaves, grating, trophy case, rug, trap door, mirror, the dam's control panel. |
 | `js/view/human.js` | Loads the rigged body and poses it in code (bones, arm aiming, props that ride on bones). |
 | `js/view/settings.js` | Graphics presets, the individual switches, hardware detection and the Auto governor. |
 | `js/view/assets.js` | Loads the CC0 texture and sky bundles from `assets/` on demand. |

@@ -759,16 +759,21 @@
       g.add(gm);
     }
     g.add(box(1.0, 3.4, 1.0, TX(ctx, 'brick', 1, 3.4, 0x8a5040), 3.5, 6.2, -1.2));
-    const boards = (x, y, w, h, n) => {
-      g.add(box(w, h, 0.06, mat(0x0e0d0c, { flat: false }), x, y, 4.02));
+    const boards = (x, y, w, h, n, back = true, z0 = 4.07) => {
+      if (back) g.add(box(w, h, 0.06, mat(0x0e0d0c, { flat: false }), x, y, 4.02));
       for (let i = 0; i < n; i++) {
-        const b = box(w + 0.35, 0.2, 0.06, timber(w + 0.35, 0.2), x, y - h / 2 + ((i + 0.5) / n) * h, 4.07 + i * 0.01);
+        const b = box(w + 0.35, 0.2, 0.06, timber(w + 0.35, 0.2), x, y - h / 2 + ((i + 0.5) / n) * h, z0 + i * 0.01);
         b.rotation.z = (i % 2 ? 1 : -1) * (0.08 + i * 0.03);
         g.add(b);
       }
     };
     for (const x of [-4.5, 4.5]) boards(x, 2.4, 1.6, 1.4, 3);
-    if (s.door === 'boarded') boards(0, 1.3, 1.5, 2.6, 4);
+    if (s.door === 'boarded') {
+      // the front door itself, lion knocker and all, nailed shut behind the boards
+      const door = POV.fixtures && POV.fixtures.frontDoor();
+      if (door) { door.position.set(0, 0, 4.0); g.add(door); }
+      boards(0, 1.3, 1.5, 2.6, 4, !door, 4.15);
+    }
     if (s.window) {
       const win = group(0, 1.6, 4.04);
       win.add(box(1.4, 1.2, 0.08, timber(1.4, 1.2)));

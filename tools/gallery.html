@@ -44,6 +44,7 @@
   <script src="../js/view/arms.js"></script>
   <script src="../js/view/treasures.js"></script>
   <script src="../js/view/gear.js"></script>
+  <script src="../js/view/fixtures.js"></script>
   <script src="../js/view/villains.js"></script>
   <script>
   // assets.js resolves paths relative to the page; the gallery lives in tools/, so point it up a level.
@@ -103,6 +104,22 @@
     // any carried object by its game name: ?model=I%20rope shows what the game draws for "rope"
     for (const n of ['brass lantern', 'rope', 'shovel', 'brown sack', 'glass bottle', 'quantity of water', 'leaflet', 'black book', 'pair of candles', 'small mailbox', 'pile of leaves', 'trophy case', 'screwdriver', 'wrench', 'matchbook', 'tour guidebook', 'air pump', 'tube', 'pile of plastic'])
       MODELS['I ' + n] = { make: () => POV.items.build({ name: n, take: true, on: n === 'brass lantern' || n === 'pair of candles', id: 5 }), dist: 1.0, y: 0.12, lit: true };
+    const F = POV.fixtures, look = { size: [8, 4, 7] };
+    Object.assign(MODELS, {
+      'F mailbox': { make: () => F.mailbox(), dist: 2.0, y: 0.9, lit: true },
+      'F mailbox (open)': { make: () => F.mailbox({ open: true }), dist: 2.0, y: 0.9, lit: true },
+      'F front door': { make: () => F.frontDoor(), dist: 4.2, y: 1.35, lit: true },
+      'F pile of leaves': { make: () => F.leafPile(), dist: 2.2, y: 0.15, lit: true },
+      'F grating': { make: () => F.grating(), dist: 2.6, y: 0.0, top: true, lit: true },
+      'F grating (open)': { make: () => F.grating({ open: true }), dist: 3.0, y: 0.3, lit: true },
+      'F trophy case': { make: () => F.trophyCase(), dist: 4.2, y: 1.2, lit: true },
+      'F trophy case (open)': { make: () => F.trophyCase({ open: true }), dist: 4.2, y: 1.2, lit: true },
+      'F rug': { make: () => F.rug(), dist: 3.6, y: 0.0, top: true, lit: true },
+      'F trap door': { make: () => F.trapDoor(), dist: 2.4, y: 0.0, top: true, lit: true },
+      'F trap door (open)': { make: () => F.trapDoor({ open: true }), dist: 3.0, y: 0.4, lit: true },
+      'F mirror': { make: () => { const m = F.bigMirror({ side: 's' }, look); m.position.set(0, 0, 0); m.rotation.y = 0; return m; }, dist: 6.5, y: 1.9, lit: true },
+      'F control panel': { make: () => F.controlPanel({ at: [0, 0] }), dist: 2.8, y: 0.7, lit: true },
+    });
     const canvas = document.getElementById('c');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
