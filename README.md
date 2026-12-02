@@ -39,11 +39,12 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 | `js/view/ui.js` | Text log, prompt, status bar, save slots, minimap, settings panel and the grue death sequence. |
 | `tools/fetch_assets.py` | Downloads the Poly Haven textures and skies listed in `assets/manifest.json` and wraps them for the browser. |
 | `tools/gallery.html` | Turntable viewer for the character models. |
+| `tools/tour.js` | Review tool: teleports through rooms with a lit lantern and screenshots each one. |
 
 ## Graphics
 
-Real photo-scanned textures and HDR skies (CC0, from Poly Haven) at 2K and 1K, image-based
-lighting, soft shadows, ambient occlusion, bloom, anti-aliasing and a colour grade per room.
+Real photo-scanned textures, HDR skies and about 50 scanned 3D models (rocks, cliffs, furniture,
+tools, statues; all CC0, from Poly Haven), image-based lighting, soft shadows, ambient occlusion, bloom, anti-aliasing and a colour grade per room.
 
 The **Graphics** button opens the settings:
 
@@ -117,7 +118,7 @@ renders dark.
   inferred from the game's wording and could miss an edge case. They never affect the game.
 - **Auto quality.** The thresholds were tuned in a software renderer. Real-GPU feedback will tune
   them further.
-- **Download size.** About 74 MB of textures and skies in the repo. The page only loads what the
+- **Download size.** About 135 MB of textures, skies and models in the repo. The page only loads what the
   current room and quality setting need.
 
 ## License

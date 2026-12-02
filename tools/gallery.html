@@ -28,8 +28,9 @@
   <script type="module">
     import * as THREE_NS from 'three';
     import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-    globalThis.THREE = Object.assign({}, THREE_NS, { RGBELoader, RoundedBoxGeometry });
+    globalThis.THREE = Object.assign({}, THREE_NS, { RGBELoader, GLTFLoader, RoundedBoxGeometry });
     POV.resolveThree(globalThis.THREE);
   </script>
   <script src="../js/view/assets.js"></script>

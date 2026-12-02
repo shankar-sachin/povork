@@ -280,7 +280,8 @@
         if (!down) {
           const hit = this.pick(e);
           c.classList.toggle('hovering', !!hit);
-          c.title = hit ? hit.userData.tip || '' : '';
+          c.title = '';
+          this.setHover(hit);
           return;
         }
         const dx = e.clientX - down.x, dy = e.clientY - down.y;
@@ -362,6 +363,8 @@
       this.lampLight = null;
       this.lastHole = null;
       this.windowProp = null;
+      this.gaps = [];
+      this.hovered = null;
     }
 
     build(snap) {
@@ -456,7 +459,9 @@
             const tint = mood.lampTint || 0xffd2a0;
             // Sits just beyond the hand-held lantern, so it lights the room rather than blowing
             // out the lantern's own camera-facing brass.
-            const lamp = new THREE.PointLight(tint, 26, 18, 2);
+            // The horror rooms get a smaller, weaker pool of lantern light.
+            const horror = ['dread', 'infernal'].includes(mood.key || look.mood);
+            const lamp = new THREE.PointLight(tint, horror ? 19 : 26, horror ? 11 : 18, 2);
             lamp.position.set(0.48, -0.36, -1.15);
             lamp.castShadow = true;
             lamp.shadow.bias = -0.002;
@@ -520,6 +525,9 @@
         this.updateWindow(snap);
       }
 
+      // Real CC0 models: furniture, rocks, plants, and rock-face cave walls
+      if (!dark) this.placeModels(snap, look, token);
+
       // Objects and characters
       if (!dark) this.placeObjects(snap, look);
       else this.addGrue();
@@ -528,6 +536,7 @@
       this.buildHands(snap);
       this.applyShadows();
       if (this.envK !== undefined) this.setEnvIntensity(this.envK);
+      if (this.onBuilt) this.onBuilt(snap, look);
       this.applyCamera();
     }
 
@@ -539,7 +548,10 @@
     surface(look, slot, w, h, fallback, opts = {}) {
       const key = look.mats && look.mats[slot];
       if (!key) return this.floorMat(fallback);
-      const tint = look.tint && look.tint[slot];
+      // Default grading per material so scans sit right under each mood's light:
+      // the meadow grass greener and deeper, the forest floor less bleached.
+      const DEFAULT_TINT = { grass: 0x8fae6a, forest_floor: 0x9a9284, sand: 0xd8cbb0 };
+      const tint = (look.tint && look.tint[slot]) || DEFAULT_TINT[key];
       return this.tex(key, w, h, Object.assign({ placeholder: fallback, tint }, opts));
     }
 
@@ -607,7 +619,7 @@
           const [sx, sz] = POV.SIDE[side] || POV.SIDE.n;
           pos = new THREE.Vector3(sx * R, 0, sz * R);
           // a trodden path leading off that way
-          const path = new THREE.Mesh(new THREE.PlaneGeometry(1.6, R), this.floorMat(0x8a7656));
+          const path = new THREE.Mesh(new THREE.PlaneGeometry(1.2, R), this.tex('sand', 1.2, R, { placeholder: 0x8a7656, tint: 0xb8a488 }));
           path.rotation.x = -Math.PI / 2;
           path.rotation.z = Math.atan2(sx, sz);
           path.position.set((sx * R) / 2, ground.position.y + 0.015, (sz * R) / 2);
@@ -706,6 +718,7 @@
               ? { x: offset, w: 1.2, bottom: 0.9, top: 2.0, window: true }
               : { x: offset, w: Math.min(1.7, len / (items.length + 1)), bottom: 0, top: Math.min(2.4, Hh - 0.25) };
           });
+          for (const gp of gaps) this.gaps.push({ side, x: gp.x, w: gp.w });
           const wall = this.wallWithGaps(len, Hh, gaps, wallM, cave);
           const [sx, sz] = POV.SIDE[side];
           wall.position.set((sx * W) / 2, 0, (sz * D) / 2);
@@ -842,42 +855,183 @@
       this.lastHole = hole;
     }
 
+    // ---- CC0 models ------------------------------------------------------------------------
+    // look.models entries:
+    //   { m: 'sofa', at: [x, z], rot: degrees, h: target height (m) | scale, y, side: 'n' (against that wall) }
+    //   { m: ['mossy_rocks_a', 'boulder'], scatter: n, inner, outer, h: [min, max], side, seed }
+    // Caves also get walls lined with scanned rock faces (look.rockWalls !== false).
+    placeModels(snap, look, token) {
+      const specs = (look.models || []).slice();
+      const indoor = look.shape !== 'outdoor' && look.shape !== 'river';
+      if ((look.shape === 'cave' || look.shape === 'shaft') && look.rockWalls !== false) specs.push(...this.rockWallSpecs(look));
+      let i = 0;
+      for (const spec of specs) {
+        if (spec.scatter) {
+          const keys = Array.isArray(spec.m) ? spec.m : [spec.m];
+          const r = POV.charHelpers.rand(spec.seed || (look.name || '').length * 31 + i * 7 + 3);
+          const half = indoor ? Math.min(look.size[0], look.size[2]) / 2 - 0.5 : 0;
+          const inner = spec.inner ?? (indoor ? half * 0.6 : 5);
+          const outer = spec.outer ?? (indoor ? half : 22);
+          const sideV = spec.side && POV.SIDE[spec.side];
+          let placed = 0, tries = 0;
+          while (placed < spec.scatter && tries++ < spec.scatter * 25) {
+            let a = r() * Math.PI * 2;
+            if (sideV) a = Math.atan2(sideV[1], sideV[0]) + (r() - 0.5) * 1.6;
+            const d = inner + r() * (outer - inner);
+            const x = Math.cos(a) * d, z = Math.sin(a) * d;
+            if (!indoor && this.avoid && this.avoid(x, z)) continue;
+            if (Math.hypot(x, z) < 1.6) continue;
+            const hr = Array.isArray(spec.h) ? spec.h : [spec.h || 0.6, spec.h || 0.6];
+            this.spawnModel(keys[Math.floor(r() * keys.length)], { at: [x, z], rot: r() * 360, h: hr[0] + r() * (hr[1] - hr[0]), y: spec.y, sink: spec.sink }, look, token);
+            placed++;
+          }
+        } else this.spawnModel(spec.m, spec, look, token);
+        i++;
+      }
+    }
+
+    // Line the cave walls with rock faces, leaving the doorways open.
+    rockWallSpecs(look) {
+      const [W, H, D] = look.size;
+      const out = [];
+      const r = POV.charHelpers.rand((look.name || 'cave').length * 97);
+      for (const side of ['n', 's', 'e', 'w']) {
+        const len = side === 'n' || side === 's' ? W : D;
+        const gaps = this.gaps.filter((g) => g.side === side);
+        const step = 1.9;
+        for (let t = -len / 2 + 0.8; t <= len / 2 - 0.8; t += step) {
+          if (gaps.some((g) => Math.abs(t - g.x) < g.w / 2 + 0.75)) continue;
+          const [sx, sz] = POV.SIDE[side];
+          // position along the wall (local x runs along the wall, see wallWithGaps)
+          const along = side === 'n' ? t : side === 's' ? -t : side === 'e' ? t : -t;
+          const x = sx ? (sx * W) / 2 - sx * 0.25 : along;
+          const z = sz ? (sz * D) / 2 - sz * 0.25 : (side === 'e' ? along : along);
+          out.push({ m: r() > 0.5 ? 'rock_face_a' : 'rock_face_b', at: [x, z], faceSide: side, h: H * (1.05 + r() * 0.25), rot: r() * 40 - 20, rockWall: true, tint: look.rockTint });
+        }
+      }
+      return out;
+    }
+
+    spawnModel(key, spec, look, token) {
+      const THREE = this.THREE;
+      POV.assets.model(key).then((src) => {
+        if (token !== this.token) return;
+        const m = src.clone(true);
+        const size = src.userData.size;
+        const holder = new THREE.Group();
+        // rock faces are scanned lying flat: stand them up so their broad side faces the room
+        if (spec.rockWall && size.y < Math.max(size.x, size.z) * 0.6) m.rotation.x = -Math.PI / 2;
+        holder.add(m);
+        const box = new THREE.Box3().setFromObject(holder);
+        const s = box.getSize(new THREE.Vector3());
+        let k = spec.scale ?? (spec.h ? spec.h / Math.max(0.01, s.y) : 1);
+        // rock faces lining a cave: never wider than one wall segment, so they can't block the room
+        if (spec.rockWall) k = Math.min(k, 2.4 / Math.max(0.01, Math.max(s.x, s.z)));
+        holder.scale.setScalar(k);
+        // sit it on the floor (optionally sunk a little into the ground)
+        const minY = box.min.y * k;
+        let y = (spec.y ?? 0) - minY - (spec.sink ? s.y * k * spec.sink : 0);
+        let x = spec.at ? spec.at[0] : 0, z = spec.at ? spec.at[1] : 0;
+        let rotY = ((spec.rot || 0) * Math.PI) / 180;
+        const wallSide = spec.side || spec.faceSide;
+        if (wallSide && POV.SIDE[wallSide]) {
+          rotY += POV.faceIn(wallSide);
+          if (spec.side && look.size) {
+            const [sx, sz] = POV.SIDE[wallSide];
+            const depth = Math.min(s.x, s.z) * k;
+            if (sx) x = sx * (look.size[0] / 2 - depth / 2 - 0.08);
+            if (sz) z = sz * (look.size[2] / 2 - depth / 2 - 0.08);
+          }
+        }
+        if (spec.hang && look.size) y = look.size[1] - s.y * k - (box.min.y * k) - 0.02 + (spec.y || 0);
+        if (spec.rockWall && POV.SIDE[spec.faceSide]) {
+          // push the rock back into the wall by part of its depth
+          const [sx2, sz2] = POV.SIDE[spec.faceSide];
+          const depth = Math.min(s.x, s.z) * k;
+          x += sx2 * depth * 0.2;
+          z += sz2 * depth * 0.2;
+        }
+        holder.position.set(x, y, z);
+        holder.rotation.y = rotY;
+        if (spec.tint) holder.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(spec.tint)); } });
+        const on = this.gfx.shadows !== 'off';
+        holder.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = on;
+          o.receiveShadow = on;
+          if (o.material && 'envMapIntensity' in o.material && this.envK !== undefined) o.material.envMapIntensity = this.envK;
+        });
+        if (spec.light) {
+          const l = new THREE.PointLight(spec.light.color || 0xffc070, spec.light.intensity || 6, spec.light.distance || 8, 2);
+          l.position.set(0, s.y * k * (spec.light.at ?? 0.5), 0);
+          holder.add(l);
+        }
+        this.roomGroup.add(holder);
+      }).catch((e) => console.warn('model failed', key, e));
+    }
+
+    // Exits: the opening itself is the cue. A faint worn path / chevron on the ground and an
+    // invisible hit box make it clickable; its label only appears while you hover it.
     addExitMarker(ex, pos, side, o = {}) {
       const THREE = this.THREE;
       const g = new THREE.Group();
       g.position.copy(pos);
       const closed = !ex.open;
-      const col = closed ? 0x9a5a4a : 0xffd88a;
+      const col = closed ? 0xc87a6a : 0xffe2b0;
       const label = LABEL[ex.dir] + (closed ? (ex.kind === 'door' ? ` (${ex.doorName}, closed)` : ' (blocked)') : '');
+      const hitMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+      const s = this.labelSprite(label, col, 0.8);
+      s.visible = false;
+      g.userData.label = s;
       if (ex.dir === 'up' || ex.dir === 'down') {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.03, 4, 24), POV.charHelpers.mat(col, { e: col, ei: 0.8, op: 0.8 }));
-        ring.rotation.x = Math.PI / 2;
-        g.add(ring);
-        const s = this.labelSprite(label, col);
+        const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.4, 12), hitMat);
+        g.add(hit);
         s.position.y = ex.dir === 'up' ? -0.5 : 1.0;
-        g.add(s);
-        this.animated.push({ update: (t) => (ring.material.opacity = 0.45 + Math.sin(t * 2.5) * 0.25) });
       } else {
         const h = o.outdoor ? 2.6 : Math.min(2.4, (o.height || 3) - 0.25);
-        // soft glowing threshold: a light curtain filling the doorway
-        const curtain = new THREE.Mesh(new THREE.PlaneGeometry(o.outdoor ? 2.2 : 1.4, h), POV.charHelpers.mat(col, { e: col, ei: 0.6, op: 0.12, double: true }));
-        curtain.position.y = h / 2;
-        curtain.rotation.y = POV.faceIn(side) || 0;
-        g.add(curtain);
-        const sill = new THREE.Mesh(new THREE.BoxGeometry(o.outdoor ? 2.2 : 1.4, 0.03, 0.12), POV.charHelpers.mat(col, { e: col, ei: 0.9, op: 0.7 }));
-        sill.position.y = 0.02;
-        sill.rotation.y = curtain.rotation.y;
-        g.add(sill);
-        const s = this.labelSprite(label, col);
-        s.position.y = h + 0.35;
-        g.add(s);
-        this.animated.push({ update: (t) => (curtain.material.opacity = 0.08 + Math.sin(t * 2 + pos.x) * 0.05) });
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(o.outdoor ? 2.4 : 1.5, h, 0.6), hitMat);
+        hit.position.y = h / 2;
+        hit.rotation.y = POV.faceIn(side) || 0;
+        g.add(hit);
+        // a barely-there chevron on the ground, brighter on hover
+        const shape = new THREE.Shape();
+        shape.moveTo(-0.28, -0.1);
+        shape.lineTo(0, 0.12);
+        shape.lineTo(0.28, -0.1);
+        shape.lineTo(0.28, -0.02);
+        shape.lineTo(0, 0.2);
+        shape.lineTo(-0.28, -0.02);
+        const chev = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.12, depthWrite: false }));
+        chev.rotation.x = -Math.PI / 2;
+        chev.rotation.z = (POV.faceIn(side) || 0) + Math.PI;
+        chev.position.y = 0.02;
+        chev.userData.noShadowCast = true;
+        g.add(chev);
+        g.userData.chevron = chev;
+        s.position.y = h + 0.3;
       }
+      g.add(s);
       g.userData.cmd = ex.dir === 'land' ? 'land' : ex.dir;
-      g.userData.tip = `Go ${ex.dir}${ex.toName && ex.open ? '' : ''}`;
+      g.userData.exit = ex;
+      g.userData.tip = label;
       this.roomGroup.add(g);
       this.clickables.push(g);
       return g;
+    }
+
+    // Show the hovered thing's label (and brighten its chevron); hide the previous one.
+    setHover(obj) {
+      if (this.hovered === obj) return;
+      const prev = this.hovered;
+      if (prev) {
+        if (prev.userData.label) prev.userData.label.visible = false;
+        if (prev.userData.chevron) prev.userData.chevron.material.opacity = 0.12;
+      }
+      this.hovered = obj;
+      if (obj) {
+        if (obj.userData.label) obj.userData.label.visible = true;
+        if (obj.userData.chevron) obj.userData.chevron.material.opacity = 0.45;
+      }
     }
 
     labelSprite(text, color = 0xffffff, scale = 1) {
@@ -986,12 +1140,33 @@
           const pos = clampR(fwd(o.name === 'cyclops' ? 4.2 : o.name === 'number of ghosts' ? 0 : 3.2, charSlot * 1.6 - 0.8 * (charSlot ? 1 : 0)));
           ch.position.copy(pos);
           if (o.name !== 'number of ghosts' && o.name !== 'bat' && o.name !== 'songbird') ch.rotation.y = facing + Math.PI + Math.PI; // face the camera
-          if (o.name === 'troll' || o.name === 'thief' || o.name === 'cyclops') ch.rotation.y = Math.atan2(-pos.x, -pos.z);
+          if (o.name === 'troll' || o.name === 'thief' || o.name === 'cyclops') {
+            // Horror staging: stand at the edge of the lantern's reach, lit mostly from behind.
+            const dread = ['dread', 'eerie', 'infernal'].includes(look.mood);
+            if (dread) pos.setLength(Math.min(maxR, o.name === 'cyclops' ? 5.2 : 4.3));
+            ch.position.copy(pos);
+            ch.rotation.y = Math.atan2(-pos.x, -pos.z);
+            const rimColor = look.mood === 'infernal' ? 0xff4a1a : dread ? 0x8fb0ff : 0xffe0c0;
+            const rimBase = dread ? 42 : 18;
+            const rim = new THREE.SpotLight(rimColor, rimBase, 9, 0.6, 0.7, 1.6);
+            const behind = pos.clone().setLength(pos.length() + 2.2);
+            rim.position.set(behind.x, (ch.userData.height || 2) + 1.2, behind.z);
+            rim.target = ch;
+            g.add(rim);
+            // a slow breathing swell in the rim light keeps the silhouette alive
+            this.animated.push({ update: (t) => (rim.intensity = rimBase * (0.85 + Math.sin(t * 0.9) * 0.15)) });
+          }
           if (o.name === 'songbird') ch.position.copy(fwd(2.2, 1.2));
           charSlot++;
           ch.traverse((c) => { c.userData.cmd = `examine ${o.name === 'number of ghosts' ? 'spirits' : o.name}`; });
           ch.userData.cmd = `examine ${o.name === 'number of ghosts' ? 'spirits' : o.name}`;
           ch.userData.tip = o.name;
+          ch.userData.obj = o;
+          const clbl = this.labelSprite(o.name === 'number of ghosts' ? 'spirits' : o.name, 0xe8e2cc, 0.8);
+          clbl.position.set(pos.x, (ch.userData.height || 2) + 0.4, pos.z);
+          clbl.visible = false;
+          ch.userData.label = clbl;
+          g.add(clbl);
           const id = o.id;
           this.animated.push({ update: (t, cam) => ch.userData.update && ch.userData.update(t, { camera: cam, state: this.characterState(o, this.snap) }) });
           g.add(ch);
@@ -1006,6 +1181,7 @@
         const m = POV.items.build(o);
         m.userData.cmd = `examine ${o.name}`;
         m.userData.tip = o.name;
+        m.userData.obj = o;
         const holder = o.holder ? meshes[o.holder] : null;
         if (o.id === vehicleId) {
           m.position.set(0, 0, 0);
@@ -1046,12 +1222,13 @@
         }
         // A label so you know what you're looking at.
         if (o.take || m.userData.generic) {
+          // name tag, shown only while hovering the object
           const lbl = this.labelSprite(o.name, 0xe8e2cc, 0.7);
           const box = new THREE.Box3().setFromObject(m);
           lbl.position.set(m.position.x, (isFinite(box.max.y) ? box.max.y : m.position.y + 0.3) + 0.18, m.position.z);
-          lbl.userData.cmd = m.userData.cmd;
+          lbl.visible = false;
+          m.userData.label = lbl;
           g.add(lbl);
-          this.clickables.push(lbl);
         }
         if (m.userData.glow) {
           const l = new THREE.PointLight(m.userData.glow, 2.5, 5, 2);
@@ -1096,9 +1273,9 @@
       const THREE = this.THREE;
       for (const o of snap.inventory) {
         if (o.name === 'brass lantern' || o.name === 'torch') {
-          const m = POV.items.build(o);
-          m.position.set(0.5, -0.56, -0.9);
-          m.scale.setScalar(0.9);
+          const m = POV.items.build(Object.assign({ held: true }, o));
+          m.position.set(0.4, -0.62, -0.95);
+          m.scale.setScalar(o.name === 'torch' ? 0.5 : 0.85);
           m.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.userData.noShadowCast = true; } });
           this.handGroup.add(m);
           if (o.on && o.name === 'brass lantern' && snap.lit && !snap.litRoom) {
@@ -1109,13 +1286,12 @@
             this.handGroup.add(l);
           }
         }
-        if (o.name === 'sword') {
-          o.glow = this.swordGlow;
-          const m = POV.items.build(o);
-          m.rotation.set(0.2, 0, 0.35);
-          m.children[0].rotation.set(0, 0, 0);
-          m.children[0].position.set(0, 0, 0);
-          m.position.set(-0.45, -0.7, -0.8);
+        const foe = snap.objects.some((x) => ['troll', 'thief', 'cyclops'].includes(x.name));
+        if (o.name === 'sword' && (foe || this.swordGlow)) {
+          // held upright in the left hand, blade catching the light
+          const m = POV.items.model('sword', 1.0, { stand: true, fit: 'max', noShadow: true, emissive: this.swordGlow ? 0x3a7aff : 0, emissiveIntensity: this.swordGlow === 2 ? 1.4 : 0.5 });
+          m.rotation.set(0.25, 0, 0.3);
+          m.position.set(-0.4, -0.95, -0.85);
           this.handGroup.add(m);
           if (this.swordGlow) {
             const l = new THREE.PointLight(0x5a8aff, this.swordGlow * 2, 4, 2);
@@ -1127,6 +1303,7 @@
     }
 
     applyCamera() {
+      if (this.rp && this.rp.active) return this.rp.applyCamera(this.camera);
       this.camera.position.set(0, this.eye || 1.6, 0);
       this.camera.rotation.set(this.pitch, this.yaw, 0);
     }
@@ -1138,6 +1315,7 @@
       this.lastFrame = now;
       const t = (now - this.t0) / 1000;
       POV.wind.value = t;
+      if (this.rp && this.rp.active) this.rp.update(dt, t);
       this.applyCamera();
       for (const a of this.animated) a.update(t, this.camera, dt);
       if (this.particles && this.particles.userData.update) this.particles.userData.update(t, dt);

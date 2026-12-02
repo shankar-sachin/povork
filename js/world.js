@@ -6,7 +6,7 @@
   'use strict';
 
   const ATTR = {
-    TOUCH: 3, INVISIBLE: 7, SURFACE: 10, OPEN: 11, TRANS: 12, NDESC: 14, TAKE: 17,
+    TOUCH: 3, INVISIBLE: 7, READ: 16, FOOD: 20, WEAPON: 29, SURFACE: 10, OPEN: 11, TRANS: 12, NDESC: 14, TAKE: 17,
     CONT: 18, ON: 19, DOOR: 22, VEH: 27, ACTOR: 30, LIGHT: 31,
   };
   const GLOBALS = { HERE: 0, SCORE: 1, MOVES: 2, VERBOSE: 8, LIT: 51 };
@@ -72,6 +72,9 @@
         vehicle: zm.attr(o, ATTR.VEH),
         door: zm.attr(o, ATTR.DOOR),
         light: zm.attr(o, ATTR.LIGHT),
+        read: zm.attr(o, ATTR.READ),
+        food: zm.attr(o, ATTR.FOOD),
+        weapon: zm.attr(o, ATTR.WEAPON),
       };
     }
 

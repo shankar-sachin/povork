@@ -25,7 +25,7 @@
     },
     forest: {
       sky: 'forest', exposure: 0.85, sun: { color: 0xe6edd8, intensity: 1.9, elevation: 32, azimuth: 160 },
-      hemi: [0xc8d8c8, 0x2a3020, 0.6], fog: [0x8e9c90, 0.028],
+      hemi: [0xc8d8c8, 0x2a3020, 0.6], fog: [0x8e9c90, 0.018],
       grade: { tint: [0.95, 1.0, 0.95], saturation: 0.88, contrast: 1.08, vignette: 0.48, grain: 0.05, chroma: 0 },
       particles: { kind: 'mist', count: 60 }, sound: 'wind',
     },
@@ -36,8 +36,8 @@
       particles: { kind: 'dust', count: 90 }, sound: 'wind',
     },
     river: {
-      sky: 'misty', exposure: 0.85, sun: { color: 0xd4e2f4, intensity: 1.5, elevation: 22, azimuth: 200 },
-      hemi: [0xb8c8d8, 0x202830, 0.55], fog: [0x8fa4b4, 0.03],
+      sky: 'misty', exposure: 0.72, sun: { color: 0xd4e2f4, intensity: 1.6, elevation: 22, azimuth: 200 },
+      hemi: [0xb8c8d8, 0x202830, 0.5], fog: [0x8fa4b4, 0.012],
       grade: { tint: [0.92, 0.98, 1.06], saturation: 0.84, contrast: 1.08, vignette: 0.45, grain: 0.045, chroma: 0 },
       particles: { kind: 'spray', count: 160 }, sound: 'water',
     },
@@ -129,15 +129,15 @@
     house: { floor: 'planks', wall: 'plaster', ceiling: 'rough_wood' },
     attic: { floor: 'planks', wall: 'rough_wood', ceiling: 'rough_wood' },
     cellar: { floor: 'cobble', wall: 'stone_wall', ceiling: 'stone_wall' },
-    cave: { floor: 'mud', wall: 'rock', ceiling: 'rock' },
-    maze: { floor: 'gravel', wall: 'rock', ceiling: 'rock' },
+    cave: { floor: 'mud', wall: 'cliff', ceiling: 'cliff' },
+    maze: { floor: 'gravel', wall: 'cliff', ceiling: 'cliff' },
     mine: { floor: 'dark_rock', wall: 'dark_rock', ceiling: 'dark_rock' },
     temple: { floor: 'marble', wall: 'stone_wall', ceiling: 'stone_wall' },
     marble: { floor: 'marble', wall: 'marble', ceiling: 'marble' },
     hades: { floor: 'dark_rock', wall: 'dark_rock', ceiling: 'dark_rock' },
     dam: { floor: 'concrete', wall: 'concrete', ceiling: 'concrete' },
     gallery: { floor: 'planks', wall: 'plaster', ceiling: 'rough_wood' },
-    sandcave: { floor: 'sand', wall: 'rock', ceiling: 'rock' },
+    sandcave: { floor: 'sand', wall: 'cliff', ceiling: 'cliff' },
   };
   POV.MATSETS = M;
 
@@ -196,8 +196,8 @@
     'Strange Passage': { shape: 'cave', palette: 'cave', mats: M.cave, mood: 'eerie', size: [4, 3, 10] },
     'Treasure Room': { shape: 'cave', palette: 'troll', mats: M.cave, mood: 'dread', size: [8, 3.5, 8], props: [{ type: 'treasurepile' }, { type: 'cobwebs' }] },
     'Grating Room': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [5, 3.5, 5], props: [{ type: 'skylight' }] },
-    'Maze': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [4, 3, 4], props: [{ type: 'rubble', n: 5 }, { type: 'bones', n: 2 }] },
-    'Dead End': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [3.5, 2.8, 3.5], props: [{ type: 'rubble', n: 6 }] },
+    'Maze': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [6.5, 3.4, 6.5], props: [{ type: 'rubble', n: 5 }, { type: 'bones', n: 2 }] },
+    'Dead End': { shape: 'cave', palette: 'maze', mats: M.maze, mood: 'eerie', size: [5, 3, 5], props: [{ type: 'rubble', n: 6 }] },
 
     // ---- Dam and reservoir: concrete, cold light, water everywhere ---------------------------
     'Dam': { shape: 'outdoor', palette: 'canyon', mats: { ground: 'concrete' }, mood: 'river', props: [{ type: 'damwall', side: 's' }, { type: 'controlpanel', at: [2, -2] }, { type: 'water', side: 'n' }] },
@@ -244,8 +244,116 @@
     'Timber Room': { shape: 'cave', palette: 'mine', mats: M.mine, mood: 'mine', size: [6, 3, 7], props: [{ type: 'timbers' }] },
     'Drafty Room': { shape: 'cave', palette: 'mine', mats: M.mine, mood: 'mine', size: [5, 3, 5], props: [{ type: 'shaft', at: [0, 0] }] },
     'Machine Room': { shape: 'room', palette: 'mine', mats: M.mine, mood: 'industrial', size: [7, 3.5, 7], props: [{ type: 'beams' }] },
-    'Bat Room': { shape: 'cave', palette: 'mine', mats: M.mine, mood: 'dread', size: [7, 4, 7], props: [{ type: 'guano' }] },
+    'Bat Room': { shape: 'cave', palette: 'mine', mats: M.mine, mood: 'dread', size: [7, 4, 7], props: [{ type: 'guano' }, { type: 'bones', n: 3 }] },
     'Squeaky Room': { shape: 'cave', palette: 'mine', mats: M.mine, mood: 'eerie', size: [6, 3, 6] },
     'Slide Room': { shape: 'cave', palette: 'mine', mats: M.mine, mood: 'mine', size: [6, 3.5, 6], props: [{ type: 'ramp', side: 'e' }] },
   };
+})(globalThis);
+
+// ---- CC0 models placed in each room (see renderer.placeModels for the entry format) -------------
+(function (G) {
+  const POV = G.POV;
+  const outdoorScatter = (extra = []) => [
+    { m: ['mossy_rocks_a', 'mossy_rocks_b'], scatter: 6, inner: 4, outer: 18, h: [0.4, 1.1], sink: 0.15 },
+    { m: ['fern', 'shrub'], scatter: 10, inner: 3, outer: 16, h: [0.4, 1.0] },
+    { m: 'grass_tuft', scatter: 12, inner: 2.5, outer: 12, h: [0.25, 0.45] },
+    ...extra,
+  ];
+  const forestFloor = [
+    { m: ['stump', 'dead_trunk'], scatter: 3, inner: 5, outer: 14, h: [0.5, 1.0] },
+    { m: 'branches', scatter: 5, inner: 2.5, outer: 10, h: [0.15, 0.3] },
+  ];
+  const caveFloor = (n = 4) => [{ m: ['mossy_rocks_a', 'mossy_rocks_b', 'boulder'], scatter: n, h: [0.3, 0.8], sink: 0.2 }];
+  const mineGear = [
+    { m: 'cage_light', at: [0, 0], hang: true, light: { color: 0xffb060, intensity: 5, distance: 7, at: 0.2 } },
+    { m: ['crate', 'barrel', 'bucket'], scatter: 3, h: [0.5, 0.9] },
+  ];
+
+  const M = {
+    'West of House': outdoorScatter([{ m: 'boulder', at: [-5, -4], h: 1.3, sink: 0.2 }]),
+    'North of House': outdoorScatter(),
+    'South of House': outdoorScatter(),
+    'Behind House': outdoorScatter([{ m: 'barrel', at: [-4.2, 3.5], h: 0.9 }, { m: 'bucket', at: [-3.4, 4.1], h: 0.35 }]),
+    'Stone Barrow': outdoorScatter([{ m: 'statue', at: [3.5, -5], h: 2.1, rot: 200 }]),
+    'Forest Path': outdoorScatter(forestFloor),
+    'Forest': outdoorScatter(forestFloor),
+    'Clearing': outdoorScatter([...forestFloor, { m: 'fire_pit', at: [2.5, 3], h: 0.4 }]),
+    'Up a Tree': [],
+    'Kitchen': [
+      { m: 'chair', at: [-0.9, 0.9], h: 0.95, rot: 20 }, { m: 'chair', at: [0.9, -0.9], h: 0.95, rot: 200 },
+      { m: 'commode', side: 'w', at: [0, -1.2], h: 0.9 }, { m: 'oil_lamp', at: [-2.9, -1.2], y: 0.9, h: 0.35 },
+      { m: 'barrel', at: [2.6, 2.0], h: 0.9 }, { m: 'bucket', at: [2.0, 2.4], h: 0.35 }, { m: 'crate', at: [-2.7, 2.2], h: 0.55 },
+    ],
+    'Living Room': [
+      { m: 'chandelier', at: [0, 0.4], hang: true, h: 0.9, light: { color: 0xffd8a0, intensity: 7, distance: 10, at: 0.3 } },
+      { m: 'bookshelf', side: 'w', at: [0, 2.3], h: 2.2 }, { m: 'cabinet', side: 'w', at: [0, -2.4], h: 1.9 },
+      { m: 'commode', side: 'e', at: [0, -2.6], h: 0.9 }, { m: 'oil_lamp', at: [3.9, -2.6], y: 0.9, h: 0.38 },
+      { m: 'frame', side: 'n', at: [-2.4, 0], y: 1.5, h: 0.6 }, { m: 'frame', side: 'n', at: [2.4, 0], y: 1.5, h: 0.6 },
+      { m: 'chair', at: [-2.2, 1.6], h: 1.0, rot: 140 },
+    ],
+    'Attic': [{ m: ['crate', 'barrel', 'bucket', 'chest'], scatter: 6, h: [0.4, 0.8] }],
+    'Cellar': [{ m: ['barrel', 'crate'], scatter: 5, h: [0.6, 0.95] }, { m: 'bucket', at: [2.4, 2.5], h: 0.35 }],
+    'Gallery': [
+      { m: 'frame', side: 'n', at: [-2.8, 0], y: 1.4, h: 0.9 }, { m: 'frame', side: 'n', at: [2.8, 0], y: 1.4, h: 0.9 },
+      { m: 'frame', side: 'e', at: [0, -1.5], y: 1.4, h: 0.9 }, { m: 'frame', side: 'w', at: [0, 1.5], y: 1.4, h: 0.9 },
+      { m: 'chandelier', at: [0, 0], hang: true, h: 0.8, light: { color: 0xffd8a0, intensity: 5, distance: 9, at: 0.3 } },
+    ],
+    'Studio': [{ m: ['crate', 'bucket', 'frame'], scatter: 4, h: [0.4, 0.7] }, { m: 'chair', at: [1.5, 1.2], h: 0.95, rot: 70 }],
+    'The Troll Room': [...caveFloor(3), { m: 'branches', scatter: 3, h: [0.15, 0.3] }],
+    'Cyclops Room': [...caveFloor(4), { m: ['crate', 'barrel'], scatter: 2, h: [0.6, 0.9], seed: 77 }],
+    'Treasure Room': [{ m: 'chest', at: [1.8, -2.4], h: 0.7, rot: -20 }, { m: ['crate', 'barrel', 'bucket'], scatter: 4, h: [0.4, 0.8] }, ...caveFloor(2)],
+    'Temple': [
+      { m: 'statue', side: 'w', at: [0, -2.5], h: 3.2 }, { m: 'statue', side: 'w', at: [0, 2.5], h: 3.2 },
+      { m: 'oil_lamp', at: [-3, -3.8], h: 0.5, light: { color: 0xffb060, intensity: 4, distance: 6 } },
+      { m: 'oil_lamp', at: [3, -3.8], h: 0.5, light: { color: 0xffb060, intensity: 4, distance: 6 } },
+    ],
+    'Altar': [{ m: 'statue', side: 'n', at: [-3, 0], h: 3 }, { m: 'statue', side: 'n', at: [3, 0], h: 3 }],
+    'Egyptian Room': [{ m: 'statue', side: 'w', at: [0, 0], h: 2.6 }, { m: ['crate', 'chest'], scatter: 2, h: [0.5, 0.7] }],
+    'Entrance to Hades': [
+      { m: 'iron_gate', side: 's', at: [0, 0], h: 4.6 },
+      { m: 'fire_pit', at: [-3, -2], h: 0.5, light: { color: 0xff5a1a, intensity: 9, distance: 9, at: 0.6 } },
+      ...caveFloor(3),
+    ],
+    'Land of the Dead': [{ m: 'fire_pit', at: [0, -4], h: 0.5, light: { color: 0xff4a12, intensity: 10, distance: 12, at: 0.6 } }, ...caveFloor(5)],
+    'Dam Lobby': [
+      { m: 'fluorescent', at: [-2, 0], hang: true, h: 0.2 }, { m: 'fluorescent', at: [2, 0], hang: true, h: 0.2 },
+      { m: 'commode', side: 'w', at: [0, 1], h: 0.9 }, { m: 'chair', at: [1, -0.6], h: 0.95, rot: 180 },
+    ],
+    'Maintenance Room': [
+      { m: 'fluorescent', at: [-2.2, 0], hang: true, h: 0.2 }, { m: 'fluorescent', at: [2.2, 0], hang: true, h: 0.2 },
+      { m: 'tool_chest', side: 'e', at: [0, 2.2], h: 1.1 }, { m: 'tool_chest', side: 'e', at: [0, -2.2], h: 1.1 },
+      { m: ['barrel', 'crate'], scatter: 3, h: [0.6, 0.9] },
+    ],
+    'Dam': [{ m: 'boulder', at: [-8, 6], h: 1.6, sink: 0.2 }],
+    'Dam Base': [{ m: ['boulder', 'mossy_rocks_a'], scatter: 6, inner: 4, outer: 14, h: [0.6, 1.6], sink: 0.2 }],
+    'Canyon Bottom': [{ m: ['cliff_rock', 'boulder'], scatter: 6, inner: 6, outer: 20, h: [1.5, 6], sink: 0.15 }],
+    'Canyon View': [{ m: ['boulder', 'mossy_rocks_b'], scatter: 5, inner: 4, outer: 14, h: [0.6, 1.4], sink: 0.2 }],
+    'Rocky Ledge': [{ m: ['cliff_rock', 'boulder'], scatter: 5, inner: 4, outer: 16, h: [1, 4], sink: 0.2 }],
+    'End of Rainbow': [{ m: ['boulder', 'mossy_rocks_a'], scatter: 6, inner: 4, outer: 16, h: [0.6, 1.8], sink: 0.2 }],
+    'Aragain Falls': [{ m: ['boulder', 'mossy_rocks_b'], scatter: 6, inner: 4, outer: 16, h: [0.6, 1.8], sink: 0.2 }],
+    'Frigid River': [{ m: ['boulder', 'mossy_rocks_a', 'mossy_rocks_b'], scatter: 8, inner: 7, outer: 15, h: [0.8, 2.2], sink: 0.3 }],
+    'Sandy Beach': [{ m: ['mossy_rocks_a', 'branches'], scatter: 6, inner: 4, outer: 12, h: [0.3, 0.9] }],
+    'White Cliffs Beach': [{ m: ['boulder', 'mossy_rocks_b'], scatter: 6, inner: 4, outer: 12, h: [0.5, 1.4], sink: 0.2 }],
+    'Shore': [{ m: ['boulder', 'mossy_rocks_a'], scatter: 6, inner: 4, outer: 12, h: [0.5, 1.4], sink: 0.2 }],
+    'Mine Entrance': mineGear, 'Coal Mine': [mineGear[0], ...caveFloor(3)], 'Shaft Room': mineGear, 'Timber Room': mineGear,
+    'Drafty Room': [], 'Machine Room': [mineGear[0], { m: 'tool_chest', side: 'w', at: [0, 1.5], h: 1.0 }], 'Ladder Bottom': [mineGear[0]], 'Ladder Top': [mineGear[0]],
+    'Gas Room': caveFloor(3), 'Smelly Room': caveFloor(2), 'Bat Room': caveFloor(3), 'Squeaky Room': caveFloor(2), 'Slide Room': caveFloor(2),
+    'Maze': caveFloor(2), 'Dead End': caveFloor(3), 'Grating Room': caveFloor(2), 'Round Room': caveFloor(3), 'Loud Room': caveFloor(4),
+    'East of Chasm': caveFloor(3), 'Chasm': caveFloor(3), 'Deep Canyon': caveFloor(3), 'Damp Cave': caveFloor(3),
+    'East-West Passage': caveFloor(2), 'North-South Passage': caveFloor(2), 'Strange Passage': caveFloor(2), 'Cold Passage': caveFloor(2),
+    'Narrow Passage': caveFloor(1), 'Winding Passage': caveFloor(2), 'Twisting Passage': caveFloor(2), 'Cave': caveFloor(3),
+    'Engravings Cave': caveFloor(2), 'Sandy Cave': caveFloor(2), 'Reservoir South': caveFloor(4), 'Reservoir North': caveFloor(4),
+    'Stream View': caveFloor(3), 'Atlantis Room': [{ m: 'statue', side: 'n', at: [0, 0], h: 3.2, tint: 0x9ac8c0 }, ...caveFloor(2)],
+  };
+  for (const [name, models] of Object.entries(M)) {
+    POV.ROOMS[name] = POV.ROOMS[name] || {};
+    POV.ROOMS[name].models = models;
+  }
+  // Rooms built from cut stone rather than raw rock keep flat walls.
+  for (const n of ['Mirror Room', 'Machine Room', 'Dam Lobby', 'Maintenance Room']) if (POV.ROOMS[n]) POV.ROOMS[n].rockWalls = false;
+  // Coal-black rock faces in the mine; sickly green-grey in the eerie caves.
+  for (const n of ['Mine Entrance', 'Coal Mine', 'Shaft Room', 'Gas Room', 'Smelly Room', 'Timber Room', 'Drafty Room', 'Bat Room', 'Squeaky Room', 'Slide Room', 'Ladder Top', 'Ladder Bottom']) {
+    if (POV.ROOMS[n]) POV.ROOMS[n].rockTint = 0x504a44;
+  }
+  for (const n of ['Entrance to Hades', 'Land of the Dead']) if (POV.ROOMS[n]) POV.ROOMS[n].rockTint = 0x6a4848;
 })(globalThis);

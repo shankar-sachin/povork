@@ -34,6 +34,7 @@
       <button id="btn-save" type="button" title="Save to the selected slot (same as typing SAVE)">Save</button>
       <button id="btn-restore" type="button" title="Load the selected slot (same as typing RESTORE)">Load</button>
       <button id="btn-map" type="button" title="Show the map of rooms you've visited">Map</button>
+      <button id="btn-rp" type="button" title="Third-person WASD mode with no typing">Roleplay</button>
       <button id="btn-gfx" type="button" title="Graphics quality and effects">Graphics</button>
       <button id="btn-sound" type="button" title="Ambient sound (off until you turn it on)">Sound: off</button>
     </div>
@@ -94,12 +95,13 @@
     import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
     import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
     import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 
     globalThis.THREE = Object.assign({}, THREE_NS, {
       EffectComposer, RenderPass, ShaderPass, GTAOPass, UnrealBloomPass, OutputPass, SMAAPass,
-      RGBELoader, RoundedBoxGeometry, BufferGeometryUtils,
+      RGBELoader, GLTFLoader, RoundedBoxGeometry, BufferGeometryUtils,
     });
     if (globalThis.POV && globalThis.POV.resolveThree) globalThis.POV.resolveThree(globalThis.THREE);
   </script>
@@ -122,6 +124,7 @@
   <script src="js/view/renderer.js"></script>
   <script src="js/view/minimap.js"></script>
   <script src="js/view/sound.js"></script>
+  <script src="js/view/roleplay.js"></script>
   <script src="js/view/ui.js"></script>
 </body>
 </html>

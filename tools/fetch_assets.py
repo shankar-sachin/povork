@@ -151,6 +151,37 @@ def sky(key, spec, force):
     return total
 
 
+def model(key, spec, force):
+    """Download a glTF model at 1K and embed its buffers and textures as data URIs."""
+    rel = 'assets/models/%s.js' % key
+    if not force and os.path.exists(os.path.join(ROOT, rel)):
+        return os.path.getsize(os.path.join(ROOT, rel))
+    files = json.loads(get('https://api.polyhaven.com/files/' + spec['id']))
+    g = files['gltf']['1k']['gltf']
+    gltf = json.loads(get(g['url']))
+    inc = g.get('include', {})
+    def fetch(uri):
+        for path, info in inc.items():
+            if path == uri or path.endswith('/' + uri) or uri.endswith(path):
+                return get(info['url'])
+        raise KeyError(uri)
+    for b in gltf.get('buffers', []):
+        if b.get('uri') and not b['uri'].startswith('data:'):
+            b['uri'] = b64(fetch(b['uri']), 'application/octet-stream')
+    for im in gltf.get('images', []):
+        uri = im.get('uri')
+        if not uri or uri.startswith('data:'):
+            continue
+        raw = fetch(uri)
+        img = Image.open(io.BytesIO(raw))
+        normal = '_nor' in uri
+        mode = 'RGBA' if img.mode in ('RGBA', 'LA') else 'RGB'
+        data = webp(img, min(1024, img.width), 86 if normal else 78, mode)
+        im['uri'] = b64(data, 'image/webp')
+        im.pop('mimeType', None)
+    return write_js(rel, 'POV.assets.registerModel(%s, %s);\n' % (json.dumps(key), json.dumps(json.dumps(gltf, separators=(',', ':')))))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
@@ -172,6 +203,16 @@ def main():
         n = sky(key, spec, args.force)
         grand += n
         print('sky      %-14s %-24s %6.1f MB' % (key, spec['id'], n / 1e6), flush=True)
+    for key, spec in manifest.get('models', {}).items():
+        if only and key not in only:
+            continue
+        try:
+            n = model(key, spec, args.force)
+        except Exception as e:  # keep going; report the failure
+            print('model    %-14s %-24s FAILED %s' % (key, spec['id'], e), flush=True)
+            continue
+        grand += n
+        print('model    %-14s %-24s %6.1f MB' % (key, spec['id'], n / 1e6), flush=True)
     # Index of what exists, so the page never asks for a tier that wasn't generated.
     index = {k: [t for t in TIERS if t in v.get('tiers', TIERS)] for k, v in manifest['materials'].items()}
     write_js('assets/index.js', 'POV.assets.setIndex(%s);\n' % json.dumps(index))

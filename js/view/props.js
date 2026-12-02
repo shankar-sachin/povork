@@ -901,15 +901,63 @@
   });
   P.fireplace = (s, look, ctx) => P.chimney(s, look, ctx);
 
+  // Canyon walls and river banks built from scanned cliff and rock-face models.
+  const rockRing = (ctx, look, count, radius, h, keys, seed) => {
+    const view = ctx.view;
+    const r = H().rand(seed);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + r() * 0.2;
+      const rr = radius * (0.9 + r() * 0.25);
+      view.spawnModel(keys[i % keys.length], { at: [Math.cos(a) * rr, Math.sin(a) * rr], rot: r() * 360, h: h * (0.7 + r() * 0.6), sink: 0.1 }, look, view.token);
+    }
+  };
+  wrapTex('cliffs', (s, look, ctx) => {
+    if (!ctx.view) return group();
+    rockRing(ctx, look, 14, 26, s.high ? 28 : 16, ['cliff_rock', 'rock_face_a', 'cliff_rock', 'rock_face_b'], s.high ? 91 : 37);
+    return group();
+  });
+  wrapTex('cliffwalls', (s, look, ctx) => {
+    if (!ctx.view) return group();
+    const view = ctx.view;
+    const r = H().rand(57);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 9; i++) {
+        view.spawnModel(i % 2 ? 'cliff_rock' : 'rock_face_a', { at: [side * (12 + r() * 3), -40 + i * 10], rot: side * 90 + r() * 30, h: 14 + r() * 10, sink: 0.1 }, look, view.token);
+      }
+    }
+    return group();
+  });
+
   wrapTex('stairs', (s, look, ctx) => {
+    // a proper staircase: treads, risers and two sloping stringers, running up toward the wall
+    const THREE = T();
     const g = group();
     const [sx, sz] = SIDE[s.side || 'n'];
-    const steps = 10;
+    const steps = 11, Hh = look.size[1], run = 0.27, rise = Hh / steps;
+    const flight = group();
+    const tread = TX(ctx, 'planks', 1.1, 0.3, 0x6b4e33);
+    const riser = TX(ctx, 'rough_wood', 1.1, rise, 0x5a4028);
     for (let i = 0; i < steps; i++) {
-      const st = box(1.2, 0.08, 0.32, TX(ctx, 'planks', 1.2, 0.32, 0x6b4e33), s.x || 0, (i + 1) * (look.size[1] / steps), sz * (look.size[2] / 2 - 2.6 + i * 0.25));
-      if (sx) st.position.set(sx * (look.size[0] / 2 - 2.6 + i * 0.25), (i + 1) * (look.size[1] / steps), s.x || 0);
-      g.add(st);
+      flight.add(box(1.1, 0.05, run + 0.03, tread, 0, (i + 1) * rise, -i * run));
+      flight.add(box(1.1, rise, 0.03, riser, 0, (i + 0.5) * rise, -i * run + run / 2));
     }
+    const len = Math.hypot(steps * run, Hh);
+    for (const x of [-0.6, 0.6]) {
+      const str = box(0.07, 0.28, len, TX(ctx, 'rough_wood', 0.28, len, 0x4e3624), x, Hh / 2, -(steps * run) / 2 + run / 2);
+      str.rotation.x = Math.atan2(Hh, steps * run);
+      flight.add(str);
+    }
+    // place the flight so its top lands against the wall
+    const edge = (sz ? look.size[2] : look.size[0]) / 2 - 0.1;
+    if (sz) {
+      flight.position.set(s.x || 0, 0, sz * (edge - steps * run));
+      flight.rotation.y = sz < 0 ? 0 : Math.PI;
+      if (sz > 0) flight.position.z = edge - steps * run + steps * run;
+    } else {
+      flight.position.set(sx * (edge - steps * run), 0, s.x || 0);
+      flight.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+    }
+    g.add(flight);
     return g;
   });
 
@@ -1142,13 +1190,13 @@
     const dark = mat(0x3a2e1a, { m: 0.5, r: 0.5 });
     g.add(mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.06, 10), brass, 0, 0.03, 0)); // base
     // glass chimney with four corner posts
-    const glass = mat(o.on ? 0xfff0b0 : 0xb8c8c8, { op: o.on ? 0.85 : 0.35, e: o.on ? 0xffc060 : 0x000000, ei: o.on ? 2.2 : 0 });
+    const glass = mat(o.on ? 0xfff0b0 : 0xb8c8c8, { op: o.on ? 0.7 : 0.35, e: o.on ? 0xffb050 : 0x000000, ei: o.on ? 0.9 : 0 });
     g.add(mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.22, 10), glass, 0, 0.17, 0));
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 4), brass, Math.cos(a) * 0.115, 0.17, Math.sin(a) * 0.115));
     }
-    if (o.on) g.add(mesh(new THREE.ConeGeometry(0.025, 0.07, 6), mat(0xffe08a, { e: 0xffb030, ei: 3 }), 0, 0.15, 0)); // flame
+    if (o.on) g.add(mesh(new THREE.ConeGeometry(0.025, 0.07, 6), mat(0xffe08a, { e: 0xffb030, ei: 1.6 }), 0, 0.15, 0)); // flame
     g.add(mesh(new THREE.ConeGeometry(0.14, 0.09, 10), brass, 0, 0.33, 0)); // cap
     g.add(mesh(new THREE.TorusGeometry(0.07, 0.012, 4, 12, Math.PI), dark, 0, 0.38, 0)); // handle
     g.userData.glow = o.on ? 0xffc070 : 0;
@@ -1546,6 +1594,90 @@
     zorkmid: GEM(0xd8b040, 'ico', 0.04),
   });
 
+  // ---- real CC0 models for objects ---------------------------------------------------------
+  // Returns a group straight away and fills it in when the model has loaded.
+  //   h: target size in metres (height, or the longest side with fit: 'max')
+  //   lay: rest on its flattest side; stand: longest side upright; first: only the first mesh
+  function modelItem(key, h, o = {}) {
+    const THREE = T();
+    const g = group();
+    POV.assets.model(key).then((src) => {
+      let m;
+      if (o.first) {
+        let found = null;
+        src.traverse((c) => { if (!found && c.isMesh) found = c; });
+        m = found.clone();
+        m.position.set(0, 0, 0);
+      } else m = src.clone(true);
+      const holder = group();
+      holder.add(m);
+      let size = new THREE.Box3().setFromObject(holder).getSize(new THREE.Vector3());
+      const dims = [['x', size.x], ['y', size.y], ['z', size.z]];
+      if (o.lay) {
+        const small = dims.slice().sort((a, b) => a[1] - b[1])[0][0];
+        if (small === 'x') holder.rotation.z = Math.PI / 2;
+        if (small === 'z') holder.rotation.x = Math.PI / 2;
+      } else if (o.stand) {
+        const big = dims.slice().sort((a, b) => b[1] - a[1])[0][0];
+        if (big === 'x') holder.rotation.z = Math.PI / 2;
+        if (big === 'z') holder.rotation.x = -Math.PI / 2;
+      }
+      const wrap = group();
+      wrap.add(holder);
+      const box = new THREE.Box3().setFromObject(wrap);
+      size = box.getSize(new THREE.Vector3());
+      const c = box.getCenter(new THREE.Vector3());
+      holder.position.set(-c.x, -box.min.y, -c.z);
+      const dim = o.fit === 'max' || o.lay ? Math.max(size.x, size.y, size.z) : size.y;
+      wrap.scale.setScalar(h / Math.max(1e-4, dim));
+      if (o.tint || o.emissive) {
+        wrap.traverse((n) => {
+          if (!n.isMesh) return;
+          n.material = n.material.clone();
+          if (o.tint) n.material.color.multiply(new THREE.Color(o.tint));
+          if (o.emissive) {
+            n.material.emissive = new THREE.Color(o.emissive);
+            n.material.emissiveIntensity = o.emissiveIntensity ?? 0.6;
+          }
+        });
+      }
+      wrap.traverse((n) => { if (n.isMesh) { n.castShadow = !o.noShadow; n.receiveShadow = true; if (o.noShadow) n.userData.noShadowCast = true; } });
+      g.add(wrap);
+    }).catch(() => {});
+    return g;
+  }
+
+  const lanternModel = (o, on) => {
+    const THREE = T();
+    const g = modelItem('lantern', 0.34, { noShadow: !!o.held });
+    if (on) {
+      // the flame: a small hot core that the bloom pass turns into a glow
+      g.add(mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), 0, 0.15, 0));
+      g.add(mesh(new THREE.SphereGeometry(0.035, 10, 8), mat(0xffb050, { e: 0xff9a30, ei: 1.4, op: 0.35 }), 0, 0.15, 0));
+      g.userData.glow = 0xffc070;
+    }
+    return g;
+  };
+  I['brass lantern'] = (o) => lanternModel(o, o.on);
+  I['burned-out lantern'] = (o) => lanternModel(o, false);
+  I['broken lantern'] = (o) => {
+    const g = lanternModel(o, false);
+    g.rotation.z = Math.PI / 2.2;
+    g.position.y = 0.1;
+    return g;
+  };
+  I.sword = (o) => modelItem('sword', 1.05, { lay: true, emissive: o.glow ? 0x3a7aff : 0, emissiveIntensity: o.glow === 2 ? 1.4 : 0.5 });
+  I.wrench = () => modelItem('wrench', 0.3, { lay: true });
+  I.screwdriver = () => modelItem('screwdriver', 0.24, { lay: true });
+  I['bloody axe'] = () => modelItem('hatchet', 0.62, { lay: true, tint: 0xd8a8a0 });
+  I['nasty knife'] = () => modelItem('knife', 0.3, { lay: true });
+  I['rusty knife'] = () => modelItem('machete', 0.42, { lay: true, tint: 0xb08060 });
+  I.chalice = () => modelItem('goblets', 0.2, { first: true, tint: 0xd8dde8 });
+  I['clove of garlic'] = () => modelItem('onion', 0.06, { tint: 0xf4f0e0 });
+  I.lunch = () => modelItem('croissant', 0.06);
+  I['trunk of jewels'] = () => modelItem('chest', 0.5);
+  I['brass bell'] = () => modelItem('vase', 0.2, { first: true });
+
   // Fallback: a labelled crate-ish primitive with a stable colour derived from the name.
   function hashColor(name) {
     let h = 0;
@@ -1558,13 +1690,22 @@
     build(o) {
       const fn = I[o.name];
       if (fn) return fn(o);
-      const THREE = T();
-      const size = o.take ? 0.18 : 0.4;
-      const m = mesh(new THREE.DodecahedronGeometry(size, 0), mat(hashColor(o.name)), 0, size, 0);
-      m.userData.generic = true;
-      return m;
+      // No bespoke mesh: a small burlap-wrapped bundle for things you can carry, a stone for the rest.
+      if (o.take) {
+        const THREE = T();
+        const geo = new THREE.IcosahedronGeometry(0.11, 2);
+        H().jitterGeo(geo, 0.03, o.id || 1);
+        const m = mesh(geo, mat(0xb09a78, { detail: 'burlap', detailMap: true, repeat: 2 }), 0, 0.09, 0);
+        m.scale.set(1, 0.75, 1);
+        m.userData.generic = true;
+        return m;
+      }
+      const g = modelItem('rock_small', 0.3);
+      g.userData.generic = true;
+      return g;
     },
     has(name) { return !!I[name]; },
+    model: modelItem,
   };
 })(globalThis);
 

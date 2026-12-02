@@ -7,7 +7,8 @@
   const POV = (G.POV = G.POV || {});
   const T = () => G.THREE;
 
-  const raw = { mats: {}, skies: {}, bgs: {} };
+  const raw = { mats: {}, skies: {}, bgs: {}, models: {} };
+  const models = {};
   const scripts = {};
   const textures = {};
 
@@ -50,6 +51,37 @@
     registerMaterial(key, tier, data) { raw.mats[key + '@' + tier] = data; },
     registerSky(key, data) { raw.skies[key] = data; },
     registerSkyBackground(key, tier, data) { raw.bgs[key + '@' + tier] = data; },
+    registerModel(key, json) { raw.models[key] = json; },
+
+    // A CC0 glTF model (assets/models/<key>.js), parsed once. Use .clone(true) per placement:
+    // clones share geometry and materials. scene.userData.size is its bounding-box size in metres.
+    model(key) {
+      const THREE = T();
+      if (!models[key]) {
+        models[key] = (async () => {
+          await loadScript(`assets/models/${key}.js`);
+          const json = raw.models[key];
+          if (!json) throw new Error('missing model ' + key);
+          const gltf = await new Promise((resolve, reject) => new THREE.GLTFLoader().parse(json, '', resolve, reject));
+          delete raw.models[key];
+          const scene = gltf.scene;
+          scene.traverse((o) => {
+            if (!o.isMesh) return;
+            o.castShadow = true;
+            o.receiveShadow = true;
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of ms) {
+              for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[k]) m[k].anisotropy = POV.assets.anisotropy;
+            }
+          });
+          const box = new THREE.Box3().setFromObject(scene);
+          scene.userData.box = box;
+          scene.userData.size = box.getSize(new THREE.Vector3());
+          return scene;
+        })();
+      }
+      return models[key];
+    },
 
     // -> Promise<{ map, normal, arm, size:[w,h] }> (textures shared across materials)
     async textures(key, tier) {

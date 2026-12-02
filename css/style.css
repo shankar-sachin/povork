@@ -118,3 +118,33 @@ body {
   position: absolute; left: 16px; bottom: 34px; font-size: 12px; color: rgba(255,255,255,0.8);
   text-shadow: 0 1px 2px #000; pointer-events: none;
 }
+
+/* ---- roleplay mode ---- */
+body.rp { grid-template-rows: auto 1fr; }
+body.rp #console, body.rp #view-tip { display: none; }
+#rp { position: absolute; inset: 0; pointer-events: none; }
+#rp > * { pointer-events: auto; }
+.rp-subs {
+  position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); width: min(760px, calc(100% - 32px));
+  text-align: center; color: #f2ecdc; font-size: 15px; line-height: 1.45; text-shadow: 0 1px 3px #000, 0 0 12px #000;
+  transition: opacity 1.2s ease; pointer-events: none;
+}
+.rp-subs p { margin: 0 0 6px; background: rgba(0, 0, 0, 0.42); display: inline-block; padding: 2px 10px; border-radius: 3px; }
+.rp-subs.fade { opacity: 0; }
+.rp-prompt {
+  position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); color: var(--accent); font-size: 14px;
+  text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none;
+}
+.rp-help { position: absolute; left: 16px; right: 16px; bottom: 10px; text-align: center; font-size: 11px; color: rgba(255, 255, 255, 0.55); text-shadow: 0 1px 2px #000; pointer-events: none; }
+.rp-menu {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: min(340px, calc(100% - 32px)); max-height: 80%; overflow-y: auto;
+  background: rgba(10, 13, 15, 0.9); border: 1px solid #3a4a54; border-radius: 6px; padding: 10px;
+}
+.rp-menu-title { color: var(--accent); font-weight: 700; margin-bottom: 8px; text-transform: capitalize; }
+.rp-menu-foot { color: var(--dim); font-size: 11px; margin-top: 8px; }
+.rp-item { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); border: 0; font: inherit; padding: 5px 6px; border-radius: 4px; cursor: pointer; }
+.rp-item:hover { background: #26323a; }
+.rp-type {
+  position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); width: min(520px, calc(100% - 32px));
+  background: rgba(10, 13, 15, 0.92); color: var(--text); border: 1px solid var(--accent); border-radius: 4px; font: inherit; padding: 8px 10px; outline: none;
+}

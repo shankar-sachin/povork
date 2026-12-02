@@ -39,11 +39,14 @@ is a port of.
 
 three.js r160, MIT License, Copyright © 2010-2023 three.js authors. <https://github.com/mrdoob/three.js>
 
-## Textures and skies (assets/)
+## Textures, skies and 3D models (assets/)
 
 From [Poly Haven](https://polyhaven.com), released under **CC0 1.0** (public domain
 dedication). No attribution is required; we credit them anyway. `tools/fetch_assets.py`
-downloads them and re-encodes them (WebP, packed AO/roughness/metal maps, 2K and 1K tiers).
+downloads them and re-encodes them (WebP textures, packed AO/roughness/metal maps, glTF models
+with embedded 1K textures).
+
+### Materials
 
 | Used as | Poly Haven asset | Source |
 |---|---|---|
@@ -67,11 +70,70 @@ downloads them and re-encodes them (WebP, packed AO/roughness/metal maps, 2K and
 | `rust` | rust_coarse_01 | https://polyhaven.com/a/rust_coarse_01 |
 | `burlap` | hessian_230 | https://polyhaven.com/a/hessian_230 |
 | `leather` | brown_leather | https://polyhaven.com/a/brown_leather |
+
+### Skies
+
+| Used as | Poly Haven asset | Source |
+|---|---|---|
 | `golden` | golden_gate_hills | https://polyhaven.com/a/golden_gate_hills |
 | `forest` | misty_pines | https://polyhaven.com/a/misty_pines |
 | `canyon` | valley_of_desolation | https://polyhaven.com/a/valley_of_desolation |
 | `misty` | kloofendal_misty_morning | https://polyhaven.com/a/kloofendal_misty_morning |
 | `cave` | small_cave | https://polyhaven.com/a/small_cave |
+
+### 3D models
+
+| Used as | Poly Haven asset | Source |
+|---|---|---|
+| `barrel` | Barrel_01 | https://polyhaven.com/a/Barrel_01 |
+| `cabinet` | GothicCabinet_01 | https://polyhaven.com/a/GothicCabinet_01 |
+| `commode` | GothicCommode_01 | https://polyhaven.com/a/GothicCommode_01 |
+| `lantern` | Lantern_01 | https://polyhaven.com/a/Lantern_01 |
+| `sofa` | Sofa_01 | https://polyhaven.com/a/Sofa_01 |
+| `chair` | WoodenChair_01 | https://polyhaven.com/a/WoodenChair_01 |
+| `table` | WoodenTable_01 | https://polyhaven.com/a/WoodenTable_01 |
+| `sword` | antique_estoc | https://polyhaven.com/a/antique_estoc |
+| `boulder` | boulder_01 | https://polyhaven.com/a/boulder_01 |
+| `dead_trunk` | dead_tree_trunk | https://polyhaven.com/a/dead_tree_trunk |
+| `branches` | dry_branches_medium_01 | https://polyhaven.com/a/dry_branches_medium_01 |
+| `fern` | fern_02 | https://polyhaven.com/a/fern_02 |
+| `statue` | gothic_statue | https://polyhaven.com/a/gothic_statue |
+| `grass_tuft` | grass_medium_01 | https://polyhaven.com/a/grass_medium_01 |
+| `frame` | hanging_picture_frame_01 | https://polyhaven.com/a/hanging_picture_frame_01 |
+| `castle_door` | large_castle_door | https://polyhaven.com/a/large_castle_door |
+| `iron_gate` | large_iron_gate | https://polyhaven.com/a/large_iron_gate |
+| `tool_chest` | metal_tool_chest | https://polyhaven.com/a/metal_tool_chest |
+| `fluorescent` | mounted_fluorescent_lights | https://polyhaven.com/a/mounted_fluorescent_lights |
+| `cliff_rock` | namaqualand_cliff_01 | https://polyhaven.com/a/namaqualand_cliff_01 |
+| `mirror` | ornate_mirror_01 | https://polyhaven.com/a/ornate_mirror_01 |
+| `rock_face_a` | rock_face_01 | https://polyhaven.com/a/rock_face_01 |
+| `rock_face_b` | rock_face_02 | https://polyhaven.com/a/rock_face_02 |
+| `mossy_rocks_a` | rock_moss_set_01 | https://polyhaven.com/a/rock_moss_set_01 |
+| `mossy_rocks_b` | rock_moss_set_02 | https://polyhaven.com/a/rock_moss_set_02 |
+| `shrub` | shrub_02 | https://polyhaven.com/a/shrub_02 |
+| `fire_pit` | stone_fire_pit | https://polyhaven.com/a/stone_fire_pit |
+| `chest` | treasure_chest | https://polyhaven.com/a/treasure_chest |
+| `stump` | tree_stump_01 | https://polyhaven.com/a/tree_stump_01 |
+| `oil_lamp` | vintage_oil_lamp | https://polyhaven.com/a/vintage_oil_lamp |
+| `bookshelf` | wooden_bookshelf_worn | https://polyhaven.com/a/wooden_bookshelf_worn |
+| `bucket` | wooden_bucket_01 | https://polyhaven.com/a/wooden_bucket_01 |
+| `crate` | wooden_crate_01 | https://polyhaven.com/a/wooden_crate_01 |
+| `cage_light` | caged_hanging_light | https://polyhaven.com/a/caged_hanging_light |
+| `chandelier` | Chandelier_01 | https://polyhaven.com/a/Chandelier_01 |
+| `wrench` | adjustable_wrench | https://polyhaven.com/a/adjustable_wrench |
+| `screwdriver` | flathead_screwdriver | https://polyhaven.com/a/flathead_screwdriver |
+| `hatchet` | hatchet | https://polyhaven.com/a/hatchet |
+| `goblets` | brass_goblets | https://polyhaven.com/a/brass_goblets |
+| `knife` | fish_knife | https://polyhaven.com/a/fish_knife |
+| `machete` | machete | https://polyhaven.com/a/machete |
+| `onion` | yellow_onion | https://polyhaven.com/a/yellow_onion |
+| `croissant` | croissant | https://polyhaven.com/a/croissant |
+| `moss` | moss_01 | https://polyhaven.com/a/moss_01 |
+| `rock_small` | rock_07 | https://polyhaven.com/a/rock_07 |
+| `stone` | stone_01 | https://polyhaven.com/a/stone_01 |
+| `bull_head` | bull_head | https://polyhaven.com/a/bull_head |
+| `vase` | brass_vase_01 | https://polyhaven.com/a/brass_vase_01 |
+| `jug` | jug_01 | https://polyhaven.com/a/jug_01 |
 
 ## Everything else
 

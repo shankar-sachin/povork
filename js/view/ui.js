@@ -82,6 +82,7 @@
     const world = new G.World(zm);
     const minimap = new POV.Minimap($('#minimap'), world, world.here());
     let view = null;
+    let roleplay = null;
     let swordGlow = 0;
     let firstPrompt = true;
     const history = [];
@@ -228,6 +229,7 @@
 
     let busy = false;
     function after(text, move) {
+      if (roleplay) roleplay.onText(text);
       swordGlow = swordGlowFrom(text, swordGlow);
       if (view) view.swordGlow = swordGlow;
       flags(text);
@@ -337,6 +339,7 @@
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (roleplay && roleplay.active) return;
       if (document.activeElement !== input && e.key.length === 1 && !e.metaKey && !e.ctrlKey) input.focus();
     });
 
@@ -370,7 +373,13 @@
     // Hide the tip after the first few commands.
     setTimeout(() => $('#view-tip').classList.add('gone'), 15000);
 
-    G.__povork = { zm, world, run, get view() { return view; } };
+    roleplay = new POV.Roleplay({ zm, world, run, view: () => view });
+    $('#btn-rp').addEventListener('click', () => {
+      const on = roleplay.toggle();
+      $('#btn-rp').textContent = on ? 'Text mode' : 'Roleplay';
+      if (!on) input.focus();
+    });
+    G.__povork = { zm, world, run, roleplay, get view() { return view; } };
     boot();
     input.focus();
   }

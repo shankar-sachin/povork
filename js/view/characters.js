@@ -33,9 +33,9 @@
       depthWrite: o.op === undefined || o.op > 0.6,
     });
     if (o.skin) {
-      m.sheen = 0.6;
-      m.sheenRoughness = 0.55;
-      m.sheenColor = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35);
+      m.sheen = 0.15;
+      m.sheenRoughness = 0.7;
+      m.sheenColor = new THREE.Color(color);
     }
     if (o.wet) {
       m.clearcoat = 1;
@@ -189,8 +189,8 @@
 
   function troll() {
     const THREE = T();
-    const skin = mat(0x6e7d57, { skin: true, detail: 'leather', detailStrength: 0.9, repeat: 4 });
-    const skinDark = mat(0x55613f, { skin: true, detail: 'leather', detailStrength: 1.0, repeat: 4 });
+    const skin = mat(0x475236, { skin: true, detail: 'leather', detailStrength: 0.9, repeat: 4 });
+    const skinDark = mat(0x363f28, { skin: true, detail: 'leather', detailStrength: 1.0, repeat: 4 });
     const hide = mat(0x8a6a50, { detail: 'leather', detailMap: true, repeat: 2 });
     const nail = mat(0xc9bd8f, { r: 0.6 });
     const ivory = mat(0xe8dcb5, { r: 0.4, wet: true });
@@ -669,8 +669,8 @@
   // =====================================================================================
   function cyclops() {
     const THREE = T();
-    const skin = mat(0xb48466, { skin: true, detail: 'leather', detailStrength: 0.7, repeat: 5 });
-    const skinDark = mat(0x936a50, { skin: true, detail: 'leather', detailStrength: 0.8, repeat: 5 });
+    const skin = mat(0x7e5843, { skin: true, detail: 'leather', detailStrength: 0.7, repeat: 5 });
+    const skinDark = mat(0x644634, { skin: true, detail: 'leather', detailStrength: 0.8, repeat: 5 });
     const hide = mat(0x9a7a5e, { detail: 'leather', detailMap: true, repeat: 2 });
     const fur = mat(0x8a6a48);
     const tooth = mat(0xe9dfc0, { r: 0.35, wet: true });
@@ -949,38 +949,47 @@
   // SPIRITS at the gate of Hades: translucent wisps with hollow faces.
   // =====================================================================================
   function spirits(n = 6) {
+    // Smoky wisps: only their edges catch the light, they waver like heat haze and fade at the hem.
     const THREE = T();
     const root = group();
     root.userData.kind = 'spirits';
     const wisps = [];
+    const vert = `uniform float uTime; uniform float uSeed; varying vec3 vN; varying vec3 vV; varying float vY;
+      void main(){ vec3 p = position; float loose = 1.0 - smoothstep(-0.5, 0.8, p.y);
+        p.x += sin(uTime * 1.3 + uSeed + p.y * 4.0) * 0.14 * loose; p.z += cos(uTime * 1.1 + uSeed * 2.0 + p.y * 3.0) * 0.14 * loose;
+        vY = position.y; vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv; }`;
+    const frag = `uniform vec3 uColor; uniform float uTime; uniform float uSeed; uniform float uGain; varying vec3 vN; varying vec3 vV; varying float vY;
+      void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+        float fade = smoothstep(-0.5, 0.15, vY) * smoothstep(1.02, 0.7, vY);
+        float flick = 0.7 + 0.3 * sin(uTime * 2.3 + uSeed * 5.0 + vY * 9.0);
+        gl_FragColor = vec4(uColor * (0.05 + f * 0.85) * fade * flick * uGain, 1.0); }`;
     for (let i = 0; i < n; i++) {
       const g = group();
-      const m = mat(0xcfe6ff, { op: 0.4, e: 0x6a8fb8, ei: 0.6, double: true });
-      const shape = lathe([[0, 0.9], [0.18, 0.82], [0.24, 0.6], [0.2, 0.3], [0.12, 0.0], [0.03, -0.35], [0, -0.5]], m, 10, 0.04, 40 + i);
-      g.add(shape);
-      const hollow = mat(0x101820, { op: 0.85 });
-      for (const side of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.035, 6, 4), hollow, 0.07 * side, 0.68, 0.18));
-      const mouth = mesh(new THREE.SphereGeometry(0.045, 6, 4), hollow, 0, 0.5, 0.2);
-      mouth.scale.set(0.8, 1.4, 0.5);
-      g.add(mouth);
-      // trailing arms
+      const uniforms = { uTime: { value: 0 }, uSeed: { value: i * 1.7 }, uGain: { value: 1 }, uColor: { value: new THREE.Color(0x9fc0ff) } };
+      const m = new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const pts = [[0, 1.02], [0.1, 0.98], [0.15, 0.88], [0.13, 0.74], [0.2, 0.58], [0.24, 0.3], [0.2, 0.0], [0.12, -0.25], [0.04, -0.45], [0, -0.5]];
+      const body = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), 24), m);
+      body.userData.noShadowCast = true;
+      g.add(body);
+      // two cold pin-points where eyes would be
       for (const side of [-1, 1]) {
-        const arm = mesh(new THREE.ConeGeometry(0.05, 0.4, 10), m, 0.22 * side, 0.45, 0.05);
-        arm.rotation.z = 2.4 * side;
-        g.add(arm);
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+        e.position.set(0.045 * side, 0.9, 0.12);
+        g.add(e);
       }
+      g.scale.setScalar(1.25 + (i % 3) * 0.2);
       root.add(g);
-      wisps.push({ g, phase: (i / n) * Math.PI * 2, r: 2 + (i % 3) * 0.6, h: 1.2 + (i % 2) * 0.5, mat: m });
+      wisps.push({ g, uniforms, phase: (i / n) * Math.PI * 2, r: 2.2 + (i % 3) * 0.7, h: 1.0 + (i % 2) * 0.4 });
     }
     root.userData.height = 2;
     root.userData.update = function (t) {
-      // Slow, smooth drift: a lazy orbit, a long gentle rise and fall, and a slow fade in and out.
       for (const w of wisps) {
         const a = t * 0.12 + w.phase;
         w.g.position.set(Math.cos(a) * w.r, w.h + Math.sin(t * 0.45 + w.phase) * 0.12, Math.sin(a) * w.r - 1);
         w.g.rotation.y = -a + Math.PI / 2;
-        w.g.rotation.z = Math.sin(t * 0.3 + w.phase) * 0.05;
-        w.mat.opacity = 0.32 + (Math.sin(t * 0.5 + w.phase) + 1) * 0.06;
+        w.uniforms.uTime.value = t;
+        w.uniforms.uGain.value = 0.75 + Math.sin(t * 0.5 + w.phase) * 0.25;
       }
     };
     return root;
