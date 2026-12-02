@@ -248,7 +248,13 @@
       'Formal Garden': 0.85, 'North End of Garden': 0.8, 'Low Room': 0.6, 'Shallow Ford': 0.8, 'Deep Ford': 0.85,
       'Posts Room': 1.2, 'Lava Room': 1.2, 'Menhir Room': 1.2, "Dragon's Lair": 1.2, 'Dragon Room': 1.35,
     },
-    zork3: { 'Key Room': 0.75, 'Machine Room': 1.2, 'Timber Room': 1.2, 'Ladder Bottom': 1.15 },
+    zork3: {
+      'Barren Area': 1.3, 'Dungeon Entrance': 0.65, 'East Corridor': 0.65, 'Inside Mirror': 1.2,
+      'Jewel Room': 0.85, 'Key Room': 0.7, 'Ladder Bottom': 1.15, 'Land of Shadow': 1.3, 'Machine Room': 1.2,
+      'Museum Entrance': 0.8, 'Narrow Corridor': 0.65, 'North Corridor': 0.7, 'Room in a Puzzle': 0.6,
+      'Royal Puzzle Entrance': 0.65, 'Side Room': 0.6, 'South Corridor': 0.7, 'Tight Squeeze': 0.85,
+      'Timber Room': 1.2, 'West Corridor': 0.65,
+    },
   };
   for (const [game, table] of [['zork2', ZORK2], ['zork3', ZORK3]]) {
     for (const [name, bright] of Object.entries(BRIGHT[game])) if (table[name]) table[name] = Object.assign({}, table[name], { bright });
