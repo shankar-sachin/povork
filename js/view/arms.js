@@ -49,12 +49,13 @@
     return painted[key];
   }
   // Lay a point-up blade flat on the floor at a casual angle.
-  function lie(raw, turn, lift = 0.012) {
+  function lie(raw, turn, lift = 0.012, scale = 1) {
     const g = new (T().Group)();
     raw.rotation.x = -Math.PI / 2;
     raw.position.y = lift;
     g.add(raw);
     g.rotation.y = turn;
+    g.scale.setScalar(scale); // small things are drawn oversize: you see them from standing height
     return g;
   }
 
@@ -184,7 +185,7 @@
     const handle = add(g, new THREE.Mesh(hg, hm), 0.001, -hl / 2, 0);
     handle.scale.z = 0.62;
     add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.0182, 0.0182, 0.004, 20), mat(0xcfd5db, { m: 0.6, r: 0.25 })), 0.001, -hl - 0.002, 0).scale.z = 0.62;
-    return lie(g, -0.5, 0.013);
+    return lie(g, -0.5, 0.013, 1.6);
   }
 
   // ---- rusty knife ----------------------------------------------------------------------------
@@ -251,7 +252,7 @@
     }
     ag.computeVertexNormals();
     add(g, new THREE.Mesh(ag, am), 0, -0.034 - 0.0575, 0).scale.z = 0.85;
-    return lie(g, 1.9, 0.014);
+    return lie(g, 1.9, 0.014, 1.5);
   }
 
   // ---- jewel-encrusted egg --------------------------------------------------------------------
@@ -373,6 +374,7 @@
     if (o.open) hinge.rotation.x = -1.75;
     g.add(body, hinge);
     g.position.y = 0.002;
+    g.scale.setScalar(o.scale ?? 1.55); // oversize, so the trellis and roses survive the distance
     g.userData.slot = [0, ySplit * 0.6, 0]; // where something inside it sits
     return g;
   }

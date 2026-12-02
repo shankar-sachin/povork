@@ -1505,6 +1505,7 @@
     const s = POV.characters.stiletto();
     s.rotation.z = Math.PI / 2;
     s.position.y = 0.02;
+    s.scale.setScalar(1.5); // oversize, like the other small things on the floor
     return s;
   };
   I['bloody axe'] = () => {
