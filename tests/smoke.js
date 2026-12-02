@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Sachin Shankar. Part of POVork; see LICENSE and NOTICE.
 //
-// Headless browser smoke test. Opens index.html from file://, plays a short route on a fixed
+// Headless browser smoke test. Opens play.html (Zork I) from file://, plays a short route on a fixed
 // seed, and checks: no page errors, the 3D view started, textures loaded in each room, and the
 // dark cellar renders dark while lit rooms don't. Saves a screenshot per checkpoint.
 //
@@ -49,7 +49,7 @@ const ROUTE = [
   page.on('console', (m) => {
     if (m.type() === 'error' && !/ERR_FILE_NOT_FOUND/.test(m.text())) errors.push('console: ' + m.text());
   });
-  await page.goto('file://' + path.join(root, 'index.html') + '?shots&seed=1&gfx=' + gfx);
+  await page.goto('file://' + path.join(root, 'play.html') + '?shots&seed=1&gfx=' + gfx);
   await page.waitForFunction(() => window.__povork && window.__povork.view, null, { timeout: 60000 });
   const failures = [];
   for (const [step, expect] of ROUTE) {

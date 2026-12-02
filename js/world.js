@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Sachin Shankar. Part of POVork; see LICENSE and NOTICE.
 // Reads the live Z-machine state into a plain snapshot the 3D view can draw.
-// All numbers below were recovered from the release 119 story file (see docs/INTERNALS.md).
+// The numbers below are Zork I's, recovered from its release 119 story file (see docs/INTERNALS.md).
+// Other games pass their own in a config (js/data/games.js): new World(zm, POV.GAMES.zork2).
 (function (G) {
   'use strict';
 
@@ -21,8 +22,11 @@
   };
 
   class World {
-    constructor(zm) {
+    constructor(zm, cfg = {}) {
       this.zm = zm;
+      this.cfg = cfg;
+      this.A = Object.assign({}, ATTR, cfg.attrs); // attribute numbers for this game
+      this.GL = Object.assign({}, GLOBALS, cfg.globals); // global variable numbers for this game
       this.index();
     }
 
@@ -37,15 +41,15 @@
         (this.byName[n] = this.byName[n] || []).push(o);
       }
       this.player = (this.byName['cretin'] || [0])[0];
-      this.roomsParent = zm.parent(zm.global(GLOBALS.HERE));
+      this.roomsParent = zm.parent(zm.global(this.GL.HERE));
       this.rooms = [];
       for (let r = zm.child(this.roomsParent); r; r = zm.sibling(r)) this.rooms.push(r);
       this.roomSet = new Set(this.rooms);
       // The room property that lists local scenery ("GLOBAL"), found via West of House -> white house.
       const woh = (this.byName['West of House'] || [])[0];
       const house = (this.byName['white house'] || [])[0];
-      this.globalProp = 0;
-      if (woh && house) {
+      this.globalProp = this.cfg.globalProp || 0;
+      if (!this.globalProp && woh && house) {
         const P = zm.props(woh);
         for (const k in P) {
           if (DIR_PROPS[k]) continue;
@@ -60,21 +64,21 @@
       return {
         id: o,
         name: this.names[o],
-        open: zm.attr(o, ATTR.OPEN),
-        on: zm.attr(o, ATTR.ON),
-        invisible: zm.attr(o, ATTR.INVISIBLE),
-        ndesc: zm.attr(o, ATTR.NDESC),
-        take: zm.attr(o, ATTR.TAKE),
-        container: zm.attr(o, ATTR.CONT),
-        transparent: zm.attr(o, ATTR.TRANS),
-        surface: zm.attr(o, ATTR.SURFACE),
-        actor: zm.attr(o, ATTR.ACTOR),
-        vehicle: zm.attr(o, ATTR.VEH),
-        door: zm.attr(o, ATTR.DOOR),
-        light: zm.attr(o, ATTR.LIGHT),
-        read: zm.attr(o, ATTR.READ),
-        food: zm.attr(o, ATTR.FOOD),
-        weapon: zm.attr(o, ATTR.WEAPON),
+        open: zm.attr(o, this.A.OPEN),
+        on: zm.attr(o, this.A.ON),
+        invisible: zm.attr(o, this.A.INVISIBLE),
+        ndesc: zm.attr(o, this.A.NDESC),
+        take: zm.attr(o, this.A.TAKE),
+        container: zm.attr(o, this.A.CONT),
+        transparent: zm.attr(o, this.A.TRANS),
+        surface: zm.attr(o, this.A.SURFACE),
+        actor: zm.attr(o, this.A.ACTOR),
+        vehicle: zm.attr(o, this.A.VEH),
+        door: zm.attr(o, this.A.DOOR),
+        light: zm.attr(o, this.A.LIGHT),
+        read: zm.attr(o, this.A.READ),
+        food: zm.attr(o, this.A.FOOD),
+        weapon: zm.attr(o, this.A.WEAPON),
       };
     }
 
@@ -84,7 +88,7 @@
       return out;
     }
 
-    here() { return this.zm.global(GLOBALS.HERE); }
+    here() { return this.zm.global(this.GL.HERE); }
 
     exits(room) {
       const zm = this.zm;
@@ -104,7 +108,7 @@
           out.push({ dir, to: b[p.addr], kind: 'conditional', open: val !== 0 });
         } else if (p.len === 5) {
           const door = b[p.addr + 1];
-          out.push({ dir, to: b[p.addr], kind: 'door', door, doorName: this.names[door], open: zm.attr(door, ATTR.OPEN) });
+          out.push({ dir, to: b[p.addr], kind: 'door', door, doorName: this.names[door], open: zm.attr(door, this.A.OPEN) });
         }
       }
       for (const e of out) e.toName = e.to ? this.names[e.to] : '';
@@ -122,7 +126,7 @@
     snapshot() {
       const zm = this.zm;
       const room = this.here();
-      const lit = zm.global(GLOBALS.LIT) !== 0;
+      const lit = zm.global(this.GL.LIT) !== 0;
       const playerParent = zm.parent(this.player);
       const vehicle = playerParent && playerParent !== room ? this.obj(playerParent) : null;
       const visible = [];
@@ -134,7 +138,7 @@
           o.depth = depth;
           o.holder = holder;
           // what a creature is holding (its things are not listed as visible objects)
-          if (zm.attr(c, ATTR.ACTOR)) o.carrying = this.children(c).map((k) => zm.objName(k));
+          if (zm.attr(c, this.A.ACTOR)) o.carrying = this.children(c).map((k) => zm.objName(k));
           visible.push(o);
           if ((o.container && (o.open || o.transparent)) || o.surface || o.vehicle) walk(c, depth + 1, c);
         }
@@ -145,7 +149,7 @@
         room,
         roomName: this.names[room],
         lit,
-        litRoom: zm.attr(room, ATTR.ON),
+        litRoom: zm.attr(room, this.A.ON),
         exits: this.exits(room),
         objects: visible,
         scenery: lit ? this.localGlobals(room).map((o) => this.obj(o)) : [],

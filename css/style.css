@@ -62,12 +62,32 @@ body {
 }
 #view-tip.gone { opacity: 0; }
 
-#toolbar { position: absolute; top: 10px; right: 16px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#toolbar { position: absolute; z-index: 4; top: 10px; right: 16px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 #toolbar button, #toolbar select, #export button {
   background: rgba(15, 20, 24, 0.78); color: var(--text); border: 1px solid #3a4a54;
   font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 4px; cursor: pointer;
 }
 #toolbar button:hover { border-color: var(--accent); }
+
+/* ---- 3D / Map toggle and the map ---- */
+#viewmode { display: inline-flex; border: 1px solid #3a4a54; border-radius: 6px; overflow: hidden; }
+#toolbar #viewmode button { border: 0; border-radius: 0; padding: 4px 10px; background: rgba(15, 20, 24, 0.78); }
+#toolbar #viewmode button.on { background: var(--accent); color: #14110a; font-weight: 700; }
+#atlas { position: absolute; inset: 0; z-index: 2; background: #10161a; }
+#atlas .atlas-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.atlas-bar { position: absolute; left: 12px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--dim); max-width: calc(100% - 330px); }
+.atlas-bar button { background: rgba(15, 20, 24, 0.85); color: var(--text); border: 1px solid #3a4a54; border-radius: 5px; font: inherit; padding: 4px 9px; cursor: pointer; }
+.atlas-bar button:hover { border-color: var(--accent); }
+.atlas-bar label { display: inline-flex; gap: 5px; align-items: center; background: rgba(15, 20, 24, 0.85); border: 1px solid #3a4a54; border-radius: 5px; padding: 3px 8px; }
+.atlas-bar input { accent-color: var(--accent); }
+.atlas-info { position: absolute; right: 12px; bottom: 12px; max-width: min(420px, calc(100% - 24px)); background: rgba(12, 16, 19, 0.92); border: 1px solid #3a4a54; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--dim); line-height: 1.5; }
+.atlas-info:empty { display: none; }
+.atlas-info strong { color: var(--title); font-size: 13px; }
+.atlas-you { color: #14110a; background: var(--accent); border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.atlas-new { color: var(--dim); border: 1px dashed #3f5562; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.atlas-hint { color: var(--accent); }
+body.mapmode #view-tip, body.mapmode #grue-warn { display: none; }
+@media (max-width: 700px) { .atlas-bar { max-width: calc(100% - 24px); top: 46px; } }
 
 #minimap {
   position: absolute; top: 46px; right: 16px; width: min(360px, calc(100% - 32px)); height: min(360px, 60%);

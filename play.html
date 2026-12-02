@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>POVork</title>
-  <meta name="description" content="An unofficial first-person 3D port of Zork I, running the original MIT-licensed story file." />
+  <title>Inkwell</title>
+  <meta name="description" content="Play Zork I, II and III in your browser: the original MIT-licensed story files, with a 3D view, a map and a roleplay mode." />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -26,12 +26,16 @@
     <div id="view-tip">Drag to look around (or press left/right with an empty prompt). Click a glowing doorway to walk, or an object to examine it.</div>
     <div id="toolbar">
       <button id="btn-saves" type="button" title="Save, load and autosaves (S)">Saves</button>
-      <button id="btn-map" type="button" title="Show the map of rooms you've visited">Map</button>
+      <div id="viewmode" role="group" aria-label="View">
+        <button type="button" data-v="3d" class="on" title="The 3D view">3D</button>
+        <button type="button" data-v="map" title="The whole map: where you are and where you've been">Map</button>
+      </div>
       <button id="btn-rp" type="button" title="Third-person WASD mode with no typing">Roleplay</button>
       <button id="btn-gfx" type="button" title="Graphics quality and effects">Graphics</button>
       <button id="btn-sound" type="button" title="Ambient sound (off until you turn it on)">Sound: off</button>
     </div>
     <canvas id="minimap" hidden aria-label="Map of visited rooms"></canvas>
+    <div id="atlas" hidden aria-label="Map of the game"></div>
     <div id="gfx" hidden role="dialog" aria-label="Graphics settings">
       <div class="gfx-head"><strong>Graphics</strong><button id="gfx-close" type="button" aria-label="Close">Close</button></div>
       <label class="gfx-row">Quality
@@ -115,7 +119,8 @@
   </script>
 
   <!-- The original story file (MIT License, see story/LICENSE) and the interpreter -->
-  <script src="story/zork1.z3.js"></script>
+  <script src="js/data/games.js"></script>
+  <!-- the chosen game's story file (story/<game>.z3.js) is loaded by js/view/ui.js -->
   <script src="js/zmachine.js"></script>
   <script src="js/world.js"></script>
 
@@ -137,6 +142,7 @@
   <script src="js/view/villains.js"></script>
   <script src="js/view/renderer.js"></script>
   <script src="js/view/minimap.js"></script>
+  <script src="js/view/atlas.js"></script>
   <script src="js/view/sound.js"></script>
   <script src="js/view/roleplay.js"></script>
   <script src="js/view/ui.js"></script>

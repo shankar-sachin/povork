@@ -6,7 +6,7 @@
 // each one, so every room can be checked without replaying the game. Development only: it
 // pokes the game's memory directly, which a real player can't do.
 //
-// Usage: node tools/tour.js outDir [--gfx high] [--rooms "West of House,Troll Room"] [--size 960x540]
+// Usage: node tools/tour.js outDir [--game zork2] [--gfx high] [--rooms "West of House,Troll Room"] [--size 960x540]
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -21,7 +21,8 @@ const only = opt('--rooms', '');
 const [W, H] = opt('--size', '960x540').split('x').map(Number);
 const settle = +opt('--settle', '5000');
 const style = opt('--style', '');
-const withObj = opt('--with', ''); // e.g. --with thief: drop that creature into every room toured
+const withObj = opt('--with', '');
+const game = opt('--game', 'zork1'); // zork1 | zork2 | zork3 // e.g. --with thief: drop that creature into every room toured
 fs.mkdirSync(out, { recursive: true });
 
 (async () => {
@@ -30,7 +31,7 @@ fs.mkdirSync(out, { recursive: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FILE_NOT_FOUND/.test(m.text())) errors.push(m.text()); });
-  await page.goto('file://' + path.join(root, 'index.html') + '?shots&seed=1&gfx=' + gfx + (style ? '&style=' + style : ''));
+  await page.goto('file://' + path.join(root, 'play.html') + '?game=' + game + '&shots&seed=1&gfx=' + gfx + (style ? '&style=' + style : ''));
   await page.waitForFunction(() => window.__povork && window.__povork.view, null, { timeout: 60000 });
   const rooms = await page.evaluate(() => {
     const w = window.__povork.world;
@@ -45,12 +46,12 @@ fs.mkdirSync(out, { recursive: true });
       const { zm, world, run } = window.__povork;
       if (withObj && world.byName[withObj]) {
         const o = world.byName[withObj][0];
-        zm.setAttr(o, 7, false); // clear INVISIBLE
+        zm.setAttr(o, world.A.INVISIBLE, false);
         zm.insertObj(o, room);
       }
-      const lamp = world.byName['brass lantern'][0];
+      const lamp = (world.byName['brass lantern'] || world.byName.lamp)[0];
       zm.insertObj(lamp, world.player); // carry the lantern...
-      zm.setAttr(lamp, 19, true); // ...switched on (ONBIT)
+      zm.setAttr(lamp, world.A.ON, true); // ...switched on
       zm.insertObj(world.player, room);
       zm.setGlobal(0, room); // HERE
       run('look');

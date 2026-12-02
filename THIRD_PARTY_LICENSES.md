@@ -1,11 +1,17 @@
 # Third-party licenses
 
-## Zork I story file (story/zork1.z3, story/zork1.z3.js)
+## Zork I, II and III story files (story/zork1.z3, story/zork2.z3, story/zork3.z3 and their .z3.js copies)
 
-The game itself is the original Zork I, release 119 (serial 880429), from
-<https://github.com/historicalsource/zork1>, which Microsoft placed under the MIT License
-in November 2025. `story/zork1.z3.js` is the same file, base64-encoded so the page works
-from `file://`.
+The games themselves are the original story files:
+
+- Zork I, release 119 (serial 880429), from <https://github.com/historicalsource/zork1>
+- Zork II, release 63 (serial 860811), from <https://github.com/historicalsource/zork2> (COMPILED/zork2.z3)
+- Zork III, release 25 (serial 860811), from <https://github.com/historicalsource/zork3> (COMPILED/zork3.z3)
+
+Microsoft placed all three repositories under the same MIT License in November 2025. The
+`.z3.js` files are the same story files, base64-encoded so the page works from `file://`.
+The attribute and variable numbers in `js/data/games.js` for Zork II and III were read from
+the assembler sources in those repositories (`zork2dat.zap`, `zork3dat.zap`).
 
 ```
 MIT License

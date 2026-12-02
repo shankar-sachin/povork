@@ -6,7 +6,14 @@
   const POV = (G.POV = G.POV || {});
   const $ = (s) => document.querySelector(s);
 
-  const SAVE_PREFIX = 'povork.save.';
+  // Which game: play.html?game=zork1|zork2|zork3 (Zork I if none or unknown).
+  const GAMES = POV_GAMES();
+  function POV_GAMES() { return (G.POV && G.POV.GAMES) || { zork1: { id: 'zork1', title: 'Zork I', story: 'story/zork1.z3.js', rooms3d: true } }; }
+  const GAME = GAMES[new URLSearchParams(location.search).get('game')] || GAMES.zork1;
+  G.POV = G.POV || {};
+  G.POV.GAME = GAME;
+  // Zork I keeps the save names it has always used; the others get their own.
+  const SAVE_PREFIX = GAME.id === 'zork1' ? 'povork.save.' : `inkwell.${GAME.id}.save.`;
 
   function storageOK() {
     try {
@@ -20,7 +27,9 @@
   }
 
   function decodeStory() {
-    const bin = atob(G.STORY_B64);
+    const b64 = (G.STORIES && G.STORIES[GAME.id]) || (GAME.id === 'zork1' && G.STORY_B64);
+    if (!b64) throw new Error('Story file for ' + GAME.title + ' did not load.');
+    const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
@@ -69,8 +78,11 @@
     if (seedParam !== null) hooks.seed = parseInt(seedParam, 10) | 0;
     const zm = new G.ZMachine(decodeStory(), hooks);
     zm.run(); // run to the first prompt so the world (rooms, player) is set up before we read it
-    const world = new G.World(zm);
+    const world = new G.World(zm, GAME);
     const minimap = new POV.Minimap($('#minimap'), world, world.here());
+    const firstRoom = world.here();
+    let atlas = null;
+    let viewMode = '3d';
     let view = null;
     let roleplay = null;
     let swordGlow = 0;
@@ -200,8 +212,9 @@
 
     function status() {
       const here = zm.global(0);
-      if (zm.global(G.World.GLOBALS.LIT)) minimap.visit(here);
+      if (zm.global(world.GL.LIT)) minimap.visit(here);
       minimap.draw(here);
+      if (atlas && viewMode === 'map') atlas.setCurrent(here);
       if (POV.sound && POV.lookFor) POV.sound.setMood(POV.lookFor(world.names[here]).shape === 'outdoor');
       const s = zm.status;
       $('#st-room').textContent = s.room;
@@ -327,9 +340,9 @@
     function boot() {
       if (!zm.waiting) zm.run();
       // Verbose by default (the game starts in brief mode; this flips the same switch VERBOSE does).
-      zm.setGlobal(G.World.GLOBALS.VERBOSE, 1);
+      zm.setGlobal(world.GL.VERBOSE, 1);
       const out = zm.takeOutput().replace(/\n>\s*$/, '');
-      print('POVork: an unofficial first-person 3D port of Zork I. Type HELP-style commands below, or click doorways and objects in the view. Type BRIEF for shorter room descriptions.', 'note');
+      print(`${GAME.title}${GAME.rooms3d ? ' in POVork, the first-person 3D port' : ', running its original story file'}. Type commands below, or click doorways and objects in the view. Type BRIEF for shorter room descriptions.${GAME.rooms3d ? '' : ' Its 3D rooms are generic for now: the Map is the best way to find your way around.'}`, 'note');
       after(out, null);
       firstPrompt = false;
     }
@@ -534,26 +547,60 @@
       loadGame(id);
     });
     $('#btn-sound').addEventListener('click', () => POV.sound && POV.sound.toggle($('#btn-sound')));
-    $('#btn-map').addEventListener('click', () => {
-      const m = $('#minimap');
-      m.hidden = !m.hidden;
-      minimap.draw(zm.global(0));
-    });
+    // ---- 3D / Map --------------------------------------------------------------------------
+    // The map takes the 3D view's place; the 3D view pauses while it is up.
+    function setViewMode(mode) {
+      viewMode = mode;
+      try { G.localStorage.setItem('inkwell.viewmode', mode); } catch (e) { /* not remembered */ }
+      for (const b of document.querySelectorAll('#viewmode button')) b.classList.toggle('on', b.dataset.v === mode);
+      const box = $('#atlas');
+      box.hidden = mode !== 'map';
+      document.body.classList.toggle('mapmode', mode === 'map');
+      if (mode === 'map') {
+        if (roleplay && roleplay.active) { roleplay.toggle(); $('#btn-rp').textContent = 'Roleplay'; }
+        const fresh = !atlas;
+        if (!atlas) atlas = new POV.Atlas(box, world, { visited: minimap.visited, start: firstRoom, onWalk: (dir) => run(dir) });
+        // first time: close in on where you are; Whole map gives the overview
+        requestAnimationFrame(() => { if (fresh) { atlas.zoom = 0.75; atlas.drawn = false; } atlas.setCurrent(zm.global(0)); if (fresh) atlas.center(zm.global(0)); });
+      }
+      if (view) {
+        view.paused = mode === 'map';
+        view.lastFrame = performance.now();
+      }
+    }
+    $('#viewmode').addEventListener('click', (e) => { if (e.target.dataset.v) setViewMode(e.target.dataset.v); });
 
     // Hide the tip after the first few commands.
     setTimeout(() => $('#view-tip').classList.add('gone'), 15000);
 
     roleplay = new POV.Roleplay({ zm, world, run, view: () => view });
     $('#btn-rp').addEventListener('click', () => {
+      if (viewMode === 'map') setViewMode('3d');
       const on = roleplay.toggle();
       $('#btn-rp').textContent = on ? 'Text mode' : 'Roleplay';
       if (!on) input.focus();
     });
-    G.__povork = { zm, world, run, roleplay, get view() { return view; } };
+    G.__povork = { zm, world, run, roleplay, setViewMode, get view() { return view; }, get atlas() { return atlas; } };
     boot();
+    {
+      let saved = null;
+      try { saved = G.localStorage.getItem('inkwell.viewmode'); } catch (e) { /* none */ }
+      const want = new URLSearchParams(location.search).get('view') || saved;
+      if (want === 'map') setViewMode('map');
+    }
     input.focus();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-  else start();
+  // Load the chosen game's story file, then start.
+  function load() {
+    document.title = `${GAME.title}${GAME.subtitle ? ': ' + GAME.subtitle : ''} · Inkwell`;
+    if ((G.STORIES && G.STORIES[GAME.id]) || (GAME.id === 'zork1' && G.STORY_B64)) return start();
+    const s = document.createElement('script');
+    s.src = GAME.story;
+    s.onload = start;
+    s.onerror = () => { document.getElementById('log').textContent = 'Could not load the story file for ' + GAME.title + '.'; };
+    document.head.appendChild(s);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
 })(globalThis);

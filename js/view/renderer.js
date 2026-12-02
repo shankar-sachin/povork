@@ -104,7 +104,8 @@
   POV.noise2 = noise2;
 
   function lookFor(name) {
-    const base = POV.ROOMS[name];
+    // the hand-designed rooms are Zork I's; other games get looks from the room-name rules below
+    const base = !POV.GAME || POV.GAME.rooms3d ? POV.ROOMS[name] : null;
     let def = null;
     for (const [re, d] of POV.DEFAULTS) if (re.test(name)) { def = d; break; }
     const look = Object.assign({ shape: 'cave', palette: 'cave', size: [7, 3.5, 7], props: [] }, def || {}, base || {});
@@ -159,7 +160,7 @@
       G.addEventListener('resize', () => this.resize());
       this.lastFrame = performance.now();
       const loop = () => {
-        this.frame();
+        if (!this.paused) this.frame(); // paused while the map is showing instead
         this.raf = requestAnimationFrame(loop);
       };
       this.raf = requestAnimationFrame(loop);
