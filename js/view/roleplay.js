@@ -208,6 +208,12 @@
           const A = b.getWorldQuaternion(new THREE.Quaternion()); // rest orientation in the avatar's frame
           rig[n] = { b, rest: b.quaternion.clone(), A, Ai: A.clone().invert() };
         }
+        // rest directions of each arm segment, so poses can aim them instead of guessing angles
+        const dir = (a, b2) => wp(bone(b2)).sub(wp(bone(a))).normalize();
+        const arms = {
+          L: { upper: dir('L_UpperArm', 'L_Forearm'), fore: dir('L_Forearm', 'L_Hand'), s: side },
+          R: { upper: dir('R_UpperArm', 'R_Forearm'), fore: dir('R_Forearm', 'R_Hand'), s: -side },
+        };
         scene.traverse((o) => {
           if (!o.isMesh) return;
           o.castShadow = true;
@@ -217,7 +223,7 @@
         });
         const lantern = POV.items.model('lantern', 0.3, {});
         root.add(lantern);
-        root.userData = { rig, side, lantern, hand: bone('R_Hand'), phase: 0, human: true };
+        root.userData = { rig, side, arms, lantern, hand: bone('R_Hand'), phase: 0, human: true };
         const old = this.avatar;
         if (old) {
           root.position.copy(old.position);
@@ -245,12 +251,21 @@
       pose('R_Thigh', q(X, sw * 0.48));
       pose('L_Calf', q(X, Math.max(0, -sw) * 0.85 + (moving ? 0.08 : 0)));
       pose('R_Calf', q(X, Math.max(0, sw) * 0.85 + (moving ? 0.08 : 0)));
-      pose('L_UpperArm', q(X, sw * 0.38).multiply(q(Z, -1.3 * u.side)));
-      pose('L_Forearm', q(X, -0.18 - Math.max(0, -sw) * 0.25));
-      // right arm holds the lantern out in front
+      // Arms: aim the upper arm, then the forearm, at target directions (x = out to that side, z = forward).
       const carry = u.lantern.visible;
-      pose('R_UpperArm', q(X, carry ? -0.55 : -sw * 0.38).multiply(q(Z, (carry ? 1.15 : 1.3) * u.side)));
-      pose('R_Forearm', q(X, carry ? -0.75 : -0.18 - Math.max(0, sw) * 0.25));
+      const aim = (key, swing, up, fore) => {
+        const arm = u.arms[key];
+        const v = (t) => new THREE.Vector3(t[0] * arm.s, t[1], t[2]).normalize();
+        const Wp = q(X, swing).multiply(new THREE.Quaternion().setFromUnitVectors(arm.upper, v(up)));
+        pose(key + '_UpperArm', Wp);
+        const want = v(fore).applyQuaternion(q(X, swing)).applyQuaternion(Wp.clone().invert());
+        pose(key + '_Forearm', new THREE.Quaternion().setFromUnitVectors(arm.fore, want));
+      };
+      // left arm hangs and swings opposite the left leg
+      aim('L', sw * 0.4, [0.14, -1, 0.02], [0.08, -1, 0.22 + Math.max(0, -sw) * 0.3]);
+      // right arm: holds the lantern out in front, or swings like the left
+      if (carry) aim('R', 0, [0.16, -1, 0.5], [0.02, -0.25, 1]);
+      else aim('R', -sw * 0.4, [0.14, -1, 0.02], [0.08, -1, 0.22 + Math.max(0, sw) * 0.3]);
       pose('Spine1', q(X, breathe + (moving ? 0.05 : 0)));
       pose('Head', q(X, -breathe * 0.5));
       this.avatar.position.y = moving ? Math.abs(Math.cos(u.phase)) * 0.025 : 0;
