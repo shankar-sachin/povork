@@ -22,5 +22,7 @@ listed in THIRD_PARTY_LICENSES.md, which keeps its own license:
 
   - story/zork1.z3 and story/zork1.z3.js: Zork I, (c) 2025 Microsoft, MIT License
     (story/LICENSE). "Zork" is a trademark of its owner and is not licensed by this project.
-  - assets/: textures and skies from Poly Haven, CC0 1.0 (public domain dedication).
+  - assets/: textures, skies and models from Poly Haven, CC0 1.0 (public domain dedication).
+  - assets/models/adventurer.js: from the Microsoft Rocketbox Avatar Library, (c) 2020
+    Microsoft, MIT License.
   - Three.js (loaded at runtime from unpkg): MIT License.

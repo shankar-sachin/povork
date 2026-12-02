@@ -38,6 +38,8 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 | `js/view/assets.js` | Loads the CC0 texture and sky bundles from `assets/` on demand. |
 | `js/view/ui.js` | Text log, prompt, status bar, save slots, minimap, settings panel and the grue death sequence. |
 | `tools/fetch_assets.py` | Downloads the Poly Haven textures and skies listed in `assets/manifest.json` and wraps them for the browser. |
+| `js/view/roleplay.js` | Roleplay mode: third-person adventurer, WASD, context actions, subtitles. |
+| `tools/convert_fbx.js` | Converts a rigged FBX character to an embedded glTF using Three.js in headless Chromium. |
 | `tools/gallery.html` | Turntable viewer for the character models. |
 | `tools/tour.js` | Review tool: teleports through rooms with a lit lantern and screenshots each one. |
 
@@ -107,6 +109,9 @@ renders dark.
 
 ## Known gaps
 
+- **Roleplay mode** is a first playable: the adventurer is a real rigged model (Microsoft
+  Rocketbox, MIT) with a code-driven walk cycle, not motion capture, and there are no door,
+  ladder or combat animations yet. See `docs/ROLEPLAY.md`.
 - **Characters.** The troll, thief, cyclops and the rest are my own designs built in code. They
   have smooth, textured, physically based surfaces, but they won't look like sculpted film
   creatures without hand-made models.
@@ -132,6 +137,7 @@ under the GPL, and must keep the credit line from `NOTICE`:
 
 The GPL covers POVork's own code and content. Bundled third-party material keeps its own
 license (see `THIRD_PARTY_LICENSES.md`): the Zork I story file is (c) 2025 Microsoft under
-the MIT License, the textures and skies are CC0 from Poly Haven, and Three.js is MIT.
+the MIT License, the textures, skies and models are CC0 from Poly Haven, the adventurer is from
+Microsoft Rocketbox (MIT), and Three.js is MIT.
 "Zork" is a trademark of its owner; this project is unofficial and not affiliated with or
 endorsed by them.

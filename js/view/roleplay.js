@@ -97,7 +97,10 @@
       document.body.classList.toggle('rp', this.active);
       this.hud.hidden = !this.active;
       if (this.active) {
-        if (!this.avatar) this.avatar = this.buildAvatar();
+        if (!this.avatar) {
+          this.avatar = this.buildAvatar();
+          this.loadHuman();
+        }
         view.scene.add(this.avatar);
         view.rp = this;
         view.onBuilt = () => this.onRoomBuilt();
@@ -174,6 +177,89 @@
       root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       root.userData = { body, legs, arms, cloak, lantern, phase: 0 };
       return root;
+    }
+
+    // A real rigged person (Microsoft Rocketbox, MIT). The skeleton is posed in code: arms brought
+    // down from the T-pose, a walk cycle on the leg and arm bones, and a lantern in the right hand.
+    loadHuman() {
+      const THREE = G.THREE;
+      POV.assets.model('adventurer').then((scene) => {
+        const root = new THREE.Group();
+        const holder = new THREE.Group();
+        holder.add(scene);
+        root.add(holder);
+        root.updateMatrixWorld(true);
+        const bone = (n) => scene.getObjectByName('Bip01_' + n);
+        const wp = (o) => o.getWorldPosition(new THREE.Vector3());
+        // turn him to face +z, stand him on the floor, scale to a 1.78 m person
+        const f = wp(bone('L_Toe0')).sub(wp(bone('L_Foot')));
+        holder.rotation.y = -Math.atan2(f.x, f.z);
+        root.updateMatrixWorld(true);
+        const feet = Math.min(wp(bone('L_Toe0')).y, wp(bone('R_Toe0')).y);
+        const k = 1.62 / (wp(bone('Head')).y - feet);
+        holder.scale.setScalar(k);
+        holder.position.y = -feet * k + 0.03;
+        root.updateMatrixWorld(true);
+        const side = Math.sign(wp(bone('L_UpperArm')).x) || 1; // which way is his left
+        const rig = {};
+        for (const n of ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'Spine1', 'Head']) {
+          const b = bone(n);
+          if (!b) continue;
+          const A = b.getWorldQuaternion(new THREE.Quaternion()); // rest orientation in the avatar's frame
+          rig[n] = { b, rest: b.quaternion.clone(), A, Ai: A.clone().invert() };
+        }
+        scene.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          o.frustumCulled = false;
+          if (o.material) { o.material.roughness = 0.8; o.material.metalness = 0; }
+        });
+        const lantern = POV.items.model('lantern', 0.3, {});
+        root.add(lantern);
+        root.userData = { rig, side, lantern, hand: bone('R_Hand'), phase: 0, human: true };
+        const old = this.avatar;
+        if (old) {
+          root.position.copy(old.position);
+          root.rotation.y = old.rotation.y;
+          root.visible = old.visible;
+          lantern.visible = old.userData.lantern.visible;
+          if (old.parent) { old.parent.add(root); old.parent.remove(old); }
+        }
+        this.avatar = root;
+      }).catch((e) => console.warn('human avatar failed to load', e));
+    }
+
+    animateHuman(u, sw, moving, t) {
+      const THREE = G.THREE;
+      const X = this._x || (this._x = new THREE.Vector3(1, 0, 0));
+      const Z = this._z || (this._z = new THREE.Vector3(0, 0, 1));
+      const q = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
+      // W is a rotation in the avatar's own frame (x = his left, z = forward); negative x-angles swing forward
+      const pose = (n, W) => {
+        const r = u.rig[n];
+        if (r) r.b.quaternion.copy(r.rest).multiply(r.Ai.clone().multiply(W).multiply(r.A));
+      };
+      const breathe = Math.sin(t * 1.4) * 0.012;
+      pose('L_Thigh', q(X, -sw * 0.48));
+      pose('R_Thigh', q(X, sw * 0.48));
+      pose('L_Calf', q(X, Math.max(0, -sw) * 0.85 + (moving ? 0.08 : 0)));
+      pose('R_Calf', q(X, Math.max(0, sw) * 0.85 + (moving ? 0.08 : 0)));
+      pose('L_UpperArm', q(X, sw * 0.38).multiply(q(Z, -1.3 * u.side)));
+      pose('L_Forearm', q(X, -0.18 - Math.max(0, -sw) * 0.25));
+      // right arm holds the lantern out in front
+      const carry = u.lantern.visible;
+      pose('R_UpperArm', q(X, carry ? -0.55 : -sw * 0.38).multiply(q(Z, (carry ? 1.15 : 1.3) * u.side)));
+      pose('R_Forearm', q(X, carry ? -0.75 : -0.18 - Math.max(0, sw) * 0.25));
+      pose('Spine1', q(X, breathe + (moving ? 0.05 : 0)));
+      pose('Head', q(X, -breathe * 0.5));
+      this.avatar.position.y = moving ? Math.abs(Math.cos(u.phase)) * 0.025 : 0;
+      // hang the lantern from his hand
+      if (carry && u.hand) {
+        this.avatar.updateMatrixWorld(true);
+        const hp = this.avatar.worldToLocal(u.hand.getWorldPosition(new THREE.Vector3()));
+        u.lantern.position.set(hp.x, hp.y - 0.34, hp.z + 0.02);
+      }
     }
 
     // ---- rooms ----------------------------------------------------------------------------------
@@ -254,17 +340,20 @@
         this.clamp();
         this.checkExits();
       }
-      // walk cycle
       const u = av.userData;
       u.phase += (moving ? 9 : 0) * dt;
       const sw = moving ? Math.sin(u.phase) : 0;
-      u.legs[0].thigh.pivot.rotation.x = sw * 0.6;
-      u.legs[1].thigh.pivot.rotation.x = -sw * 0.6;
-      u.legs[0].shin.pivot.rotation.x = Math.max(0, -sw) * 0.8;
-      u.legs[1].shin.pivot.rotation.x = Math.max(0, sw) * 0.8;
-      u.arms[0].upper.pivot.rotation.x = -sw * 0.5;
-      u.body.position.y = 0.9 + (moving ? Math.abs(Math.cos(u.phase)) * 0.03 : Math.sin(t * 1.5) * 0.004);
-      u.cloak.rotation.x = moving ? 0.12 + sw * 0.03 : 0.02;
+      if (u.rig) this.animateHuman(u, sw, moving, t);
+      else {
+        // placeholder figure, shown until the human model has loaded
+        u.legs[0].thigh.pivot.rotation.x = sw * 0.6;
+        u.legs[1].thigh.pivot.rotation.x = -sw * 0.6;
+        u.legs[0].shin.pivot.rotation.x = Math.max(0, -sw) * 0.8;
+        u.legs[1].shin.pivot.rotation.x = Math.max(0, sw) * 0.8;
+        u.arms[0].upper.pivot.rotation.x = -sw * 0.5;
+        u.body.position.y = 0.9 + (moving ? Math.abs(Math.cos(u.phase)) * 0.03 : Math.sin(t * 1.5) * 0.004);
+        u.cloak.rotation.x = moving ? 0.12 + sw * 0.03 : 0.02;
+      }
       this.updatePrompt();
     }
 
@@ -360,7 +449,7 @@
       // the lantern's light travels with the adventurer's hand
       if (view.lampLight) {
         cam.updateMatrixWorld();
-        const hand = new THREE.Vector3(0.28, 1.0, 0.25).applyAxisAngle(new THREE.Vector3(0, 1, 0), av.rotation.y).add(av.position);
+        const hand = new THREE.Vector3(0.28, 1.0, 0.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), av.rotation.y).add(av.position);
         view.lampLight.position.copy(view.handGroup.worldToLocal(hand));
       }
     }
