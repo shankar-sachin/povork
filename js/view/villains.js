@@ -15,6 +15,7 @@
   const ease = (k) => k * k * (3 - 2 * k);
 
   const V = {
+    thiefLegs: false, // the thief floats (false) or creeps on two legs (true)
     seen: {}, // villains already revealed in this room (so the entrance plays once)
     fx: { fightUntil: 0, staggerUntil: {}, smoke: null },
     lastPos: {},
@@ -465,13 +466,15 @@
   // ---- thief: the wraith ---------------------------------------------------------------------------
   // No legs and no face: a tall hooded shroud that hangs in the air, arms too long, fingers too long,
   // two pale eyes and one bright blade.
-  function thief() {
+  // legs: true gives the creeping, two-legged thief; false the legless one that hangs in the air.
+  function thief(opts = {}) {
     const THREE = T();
+    const legs = opts.legs ?? V.thiefLegs;
     const fingers = {};
     for (const s of ['L', 'R']) for (let i = 0; i < 5; i++) fingers[`${s}_Finger${i}`] = 1.75;
     return make('thief', {
       height: 2.2, rim: 0x9fb8ff, rimK: 0.45, halo: 0x2a3a66, haloK: 0.26,
-      hide: ['head', 'legs'],
+      hide: legs ? ['head'] : ['head', 'legs'],
       shape: Object.assign({ L_Clavicle: 0.86, R_Clavicle: 0.86, L_UpperArm: 1.3, R_UpperArm: 1.3, L_Forearm: 1.12, R_Forearm: 1.12, L_Hand: 1.1, R_Hand: 1.1 }, fingers),
       fallback: POV.characters.thiefFigure,
       dress(rig, mat) {
@@ -493,18 +496,18 @@
         const mantle = lathe([[0.23, -0.62], [0.27, -0.36], [0.295, -0.12], [0.265, 0.05], [0.17, 0.17], [0.1, 0.24]]);
         mantle.scale.z = 0.72;
         rig.follow(mantle, 'Spine2', [0, 0.02, -0.01]);
-        const hemPts = [[0.34, -0.9], [0.31, -0.6], [0.26, -0.2], [0.23, 0.2], [0.22, 0.5]];
+        const hemPts = legs ? [[0.3, -0.34], [0.28, -0.2], [0.25, 0.0], [0.23, 0.2], [0.22, 0.5]] : [[0.34, -0.9], [0.31, -0.6], [0.26, -0.2], [0.23, 0.2], [0.22, 0.5]];
         const shroud = new THREE.Mesh(new THREE.LatheGeometry(hemPts.map(([r, h]) => new THREE.Vector2(r, h)), 28), ribbonMat());
         const sp = shroud.geometry.attributes.position;
         for (let i = 0; i < sp.count; i++) { // a torn hem
-          if (sp.getY(i) < -0.8) sp.setY(i, sp.getY(i) + Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.34 - 0.05);
+          if (sp.getY(i) < (legs ? -0.3 : -0.8)) sp.setY(i, sp.getY(i) + Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.34 - 0.05);
         }
         shroud.scale.z = 0.74;
         rig.follow(shroud, 'Pelvis', [0, 0, 0], { upright: true });
         // long strips that never stop moving
-        const cloak = ribbons(17, 0.3, Math.PI * 0.28, Math.PI * 1.72, 0.17, 1.55, 21);
+        const cloak = ribbons(17, 0.3, Math.PI * 0.28, Math.PI * 1.72, 0.17, legs ? 1.0 : 1.55, 21);
         rig.follow(cloak, 'Spine2', [0, 0.05, -0.02], { upright: true });
-        const skirts = ribbons(15, 0.3, 0, Math.PI * 2, 0.15, 1.0, 77);
+        const skirts = ribbons(15, 0.3, 0, Math.PI * 2, 0.15, legs ? 0.5 : 1.0, 77);
         rig.follow(skirts, 'Pelvis', [0, 0.05, 0], { upright: true });
         for (const key of ['L', 'R']) { // ragged sleeves
           const sleeve = ribbons(5, 0.035, 0, Math.PI * 2, 0.07, 0.6, key === 'L' ? 31 : 37);
@@ -512,9 +515,24 @@
           dark.push(sleeve);
         }
         dark.push(shroud, cloak, skirts);
-        // the loot sack, slung high on one shoulder
-        const sack = mass(rig, 'Spine2');
-        sack.put(blob(mat, 0.19, 0.24, 0.17, 9, 0.16), -0.14, 0.02, -0.25);
+        // the satchel he fills with your things, on a strap across his chest
+        const sack = mass(rig, 'Pelvis');
+        sack.put(blob(mat, 0.13, 0.11, 0.06, 9, 0.1), 0.2, 0.02, 0.1);
+        sack.put(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.03), mat), 0.2, 0.08, 0.13).rotation.x = -0.3; // the flap
+        sack.put(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.02), mat), 0.2, 0.03, 0.165); // its buckle
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.012, 5, 28), mat);
+        strap.scale.set(1, 1.5, 0.8);
+        strap.rotation.z = -0.62 * rig.side;
+        rig.follow(strap, 'Spine1', [0.02, 0.06, 0.0]);
+        // claws: every finger ends in a long hooked point
+        for (const key of ['L', 'R']) for (let i = 0; i < 5; i++) {
+          const tip = rig.local(`${key}_Finger${i}2`), dir = tip.clone().sub(rig.local(`${key}_Finger${i}1`)).normalize();
+          const u = rig.unit(key + '_Hand'), holder = new THREE.Group();
+          const claw = cone(mat, 0.0085 * u, (i ? 0.085 : 0.06) * u, 5);
+          claw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          holder.add(claw);
+          rig.follow(holder, `${key}_Finger${i}2`, [0, 0, 0], { raw: true });
+        }
         // two pale slits under the brim
         const eyes = mass(rig, 'Head');
         for (const s of [-1, 1]) {
@@ -535,22 +553,35 @@
         hand.add(glint);
         rig.root.add(hand);
         dark.push(hand);
-        return { dark, eyes, sack, hand, glint, blade, snapYaw: 0.5, nextSnap: 0, flickerAt: 6 };
+        return { dark, eyes, sack, strap, hand, glint, blade, snapYaw: 0.5, nextSnap: 0, flickerAt: 6 };
       },
       animate(rig, t, ctx, p, st, age) {
-        p.sack.visible = st.shown && st.hasSack !== false;
+        p.sack.visible = p.strap.visible = st.shown && st.hasSack !== false;
         p.blade.visible = st.shown && st.hasStiletto !== false;
         const out = (p.out = (p.out || 0) + ((st.unconscious ? 1 : 0) - (p.out || 0)) * 0.06);
-        // he hangs in the air; knocked out, the whole shape pools on the floor
-        rig.root.position.y = 0.1 + Math.sin(t * 0.8) * 0.045 - out * 1.15 * p.u;
         rig.root.rotation.z = Math.sin(t * 0.45) * 0.02;
-        rig.pose('Spine', rig.rx(0.05 + out * 0.5));
-        rig.pose('Spine1', rig.rx(0.09 + Math.sin(t * 0.9) * 0.01 + out * 0.4));
-        rig.pose('Spine2', rig.rx(0.1 + out * 0.3));
-        // arms hang long and a little away from the body, fingers down
-        rig.aim('L', Math.sin(t * 0.5) * 0.02, [0.2, -1, 0.1], [0.14, -1, 0.2]);
+        // hunched over his own hands, like something about to move
+        rig.pose('Spine', rig.rx(0.16 + out * 0.5));
+        rig.pose('Spine1', rig.rx(0.2 + Math.sin(t * 0.9) * 0.012 + out * 0.4));
+        rig.pose('Spine2', rig.rx(0.2 + out * 0.3));
+        if (legs) {
+          // caught mid-creep: one leg forward and bent, the other trailing, weight shifting slowly
+          const sway = Math.sin(t * 0.6) * 0.05;
+          rig.poseWorld('L_Thigh', rig.rz(0.08 * rig.side).multiply(rig.rx(-0.55 + sway - out * 0.6)));
+          rig.poseWorld('L_Calf', rig.rx(0.2 + out * 1.0));
+          rig.poseWorld('R_Thigh', rig.rz(-0.08 * rig.side).multiply(rig.rx(0.3 - sway - out * 0.9)));
+          rig.poseWorld('R_Calf', rig.rx(0.85 + out * 0.6));
+          rig.poseWorld('L_Foot', rig.ry(0.15));
+          rig.poseWorld('R_Foot', rig.ry(-0.2).multiply(rig.rx(0.35)));
+          ground(rig, p, out);
+        } else {
+          // he hangs in the air; knocked out, the whole shape pools on the floor
+          rig.root.position.y = 0.1 + Math.sin(t * 0.8) * 0.045 - out * 1.15 * p.u;
+        }
+        // arms hang long and forward, away from the body, claws spread
+        rig.aim('L', Math.sin(t * 0.5) * 0.02, [0.34, -1, 0.26], [0.26, -1, 0.5]);
         const lunge = st.fighting ? Math.max(0, Math.sin(t * 6)) : 0;
-        rig.aim('R', 0, [0.24, -1, 0.16 + lunge * 0.5], [0.12, -1 + lunge * 0.7, 0.42 + lunge * 0.4]);
+        rig.aim('R', 0, [0.34, -1, 0.22 + lunge * 0.5], [0.2, -1 + lunge * 0.7, 0.5 + lunge * 0.4]);
         along(p.hand, rig, 'R', 1);
         // unnaturally still... then the head snaps to you
         const look = lookAtPlayer(rig, ctx, 1.0);
