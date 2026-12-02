@@ -1,5 +1,5 @@
 {
-  "_about": "Poly Haven (CC0) assets used by POVork. Key = name used in js/data/rooms3d.js; id = Poly Haven asset id. Regenerate with: python3 tools/fetch_assets.py Optional per entry: tiers (default both), background (skies; default true).",
+  "_about": "Poly Haven (CC0) assets used by POVork. Key = name used in js/data/rooms3d.js; id = Poly Haven asset id. Regenerate with: python3 tools/fetch_assets.py Optional per entry: tiers (default both), background (skies; default true). models: CC0 glTF models, 1K textures, embedded.",
   "materials": {
     "forest_floor": {
       "id": "forest_floor"
@@ -84,6 +84,155 @@
     "cave": {
       "id": "small_cave",
       "background": false
+    }
+  },
+  "models": {
+    "barrel": {
+      "id": "Barrel_01"
+    },
+    "cabinet": {
+      "id": "GothicCabinet_01"
+    },
+    "commode": {
+      "id": "GothicCommode_01"
+    },
+    "lantern": {
+      "id": "Lantern_01"
+    },
+    "sofa": {
+      "id": "Sofa_01"
+    },
+    "chair": {
+      "id": "WoodenChair_01"
+    },
+    "table": {
+      "id": "WoodenTable_01"
+    },
+    "sword": {
+      "id": "antique_estoc"
+    },
+    "boulder": {
+      "id": "boulder_01"
+    },
+    "dead_trunk": {
+      "id": "dead_tree_trunk"
+    },
+    "branches": {
+      "id": "dry_branches_medium_01"
+    },
+    "fern": {
+      "id": "fern_02"
+    },
+    "statue": {
+      "id": "gothic_statue"
+    },
+    "grass_tuft": {
+      "id": "grass_medium_01"
+    },
+    "frame": {
+      "id": "hanging_picture_frame_01"
+    },
+    "castle_door": {
+      "id": "large_castle_door"
+    },
+    "iron_gate": {
+      "id": "large_iron_gate"
+    },
+    "tool_chest": {
+      "id": "metal_tool_chest"
+    },
+    "fluorescent": {
+      "id": "mounted_fluorescent_lights"
+    },
+    "cliff_rock": {
+      "id": "namaqualand_cliff_01"
+    },
+    "mirror": {
+      "id": "ornate_mirror_01"
+    },
+    "rock_face_a": {
+      "id": "rock_face_01"
+    },
+    "rock_face_b": {
+      "id": "rock_face_02"
+    },
+    "mossy_rocks_a": {
+      "id": "rock_moss_set_01"
+    },
+    "mossy_rocks_b": {
+      "id": "rock_moss_set_02"
+    },
+    "shrub": {
+      "id": "shrub_02"
+    },
+    "fire_pit": {
+      "id": "stone_fire_pit"
+    },
+    "chest": {
+      "id": "treasure_chest"
+    },
+    "stump": {
+      "id": "tree_stump_01"
+    },
+    "oil_lamp": {
+      "id": "vintage_oil_lamp"
+    },
+    "bookshelf": {
+      "id": "wooden_bookshelf_worn"
+    },
+    "bucket": {
+      "id": "wooden_bucket_01"
+    },
+    "crate": {
+      "id": "wooden_crate_01"
+    },
+    "cage_light": {
+      "id": "caged_hanging_light"
+    },
+    "chandelier": {
+      "id": "Chandelier_01"
+    },
+    "wrench": {
+      "id": "adjustable_wrench"
+    },
+    "screwdriver": {
+      "id": "flathead_screwdriver"
+    },
+    "hatchet": {
+      "id": "hatchet"
+    },
+    "goblets": {
+      "id": "brass_goblets"
+    },
+    "knife": {
+      "id": "fish_knife"
+    },
+    "machete": {
+      "id": "machete"
+    },
+    "onion": {
+      "id": "yellow_onion"
+    },
+    "croissant": {
+      "id": "croissant"
+    },
+    "moss": {
+      "id": "moss_01"
+    },
+    "rock_small": {
+      "id": "rock_07"
+    },
+    "stone": {
+      "id": "stone_01"
+    },
+    "bull_head": {
+      "id": "bull_head"
+    },
+    "vase": {
+      "id": "brass_vase_01"
+    },
+    "jug": {
+      "id": "jug_01"
     }
   }
 }
