@@ -43,6 +43,7 @@
   <script src="../js/view/props.js"></script>
   <script src="../js/view/arms.js"></script>
   <script src="../js/view/treasures.js"></script>
+  <script src="../js/view/gear.js"></script>
   <script src="../js/view/villains.js"></script>
   <script>
   // assets.js resolves paths relative to the page; the gallery lives in tools/, so point it up a level.
@@ -98,6 +99,9 @@
       garlic: { make: POV.treasures['clove of garlic'], dist: 0.42, y: 0.06, lit: true },
     };
 
+    // any carried object by its game name: ?model=I%20rope shows what the game draws for "rope"
+    for (const n of ['brass lantern', 'rope', 'shovel', 'brown sack', 'glass bottle', 'quantity of water', 'leaflet', 'black book', 'pair of candles', 'small mailbox', 'pile of leaves', 'trophy case', 'screwdriver', 'wrench', 'matchbook', 'tour guidebook', 'air pump', 'tube', 'pile of plastic'])
+      MODELS['I ' + n] = { make: () => POV.items.build({ name: n, take: true, on: n === 'brass lantern' || n === 'pair of candles', id: 5 }), dist: 1.0, y: 0.12, lit: true };
     const canvas = document.getElementById('c');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
