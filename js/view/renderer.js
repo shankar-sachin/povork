@@ -104,8 +104,11 @@
   POV.noise2 = noise2;
 
   function lookFor(name) {
-    // the hand-designed rooms are Zork I's; other games get looks from the room-name rules below
-    const base = !POV.GAME || POV.GAME.rooms3d ? POV.ROOMS[name] : null;
+    // each game has its own table of hand-set rooms (js/data/rooms3d.js for Zork I,
+    // js/data/rooms3d-zork23.js for II and III); anything missing falls back to the room-name rules
+    const game = POV.GAME && POV.GAME.id;
+    const table = !game || game === 'zork1' ? POV.ROOMS : (POV.ROOMS_BY_GAME && POV.ROOMS_BY_GAME[game]) || {};
+    const base = table[name];
     let def = null;
     for (const [re, d] of POV.DEFAULTS) if (re.test(name)) { def = d; break; }
     const look = Object.assign({ shape: 'cave', palette: 'cave', size: [7, 3.5, 7], props: [] }, def || {}, base || {});
@@ -257,7 +260,9 @@
       u.chroma.value = on ? gr.chroma : 0;
       // Ink style: lamp-lit rooms get their tones lifted so the lit pool reads on paper
       u.ink.value = this.gfx.style === 'ink' ? 1 : 0;
-      u.inkGain.value = mood.inkGain ?? (mood.indoor ? 1.55 : 0.98);
+      // a room can ask to be drawn darker or lighter than its mood (look.bright, 1 = as the mood says)
+      const bright = (this.look && this.look.bright) || 1;
+      u.inkGain.value = (mood.inkGain ?? (mood.indoor ? 1.55 : 0.98)) * bright;
     }
 
     // Sky lighting (image-based) for a mood, cached per sky.
@@ -447,7 +452,7 @@
 
       // ---- light, sky and air -----------------------------------------------------------
       this.scene.environment = null;
-      this.renderer.toneMappingExposure = mood.exposure || 1;
+      this.renderer.toneMappingExposure = (mood.exposure || 1) * (dark ? 1 : look.bright || 1);
       if (dark) {
         this.scene.background = new THREE.Color(0x000000);
         this.scene.fog = new THREE.FogExp2(0x000000, 0.45);
@@ -1350,13 +1355,14 @@
     buildHands(snap) {
       const THREE = this.THREE;
       for (const o of snap.inventory) {
-        if (o.name === 'brass lantern' || o.name === 'torch') {
+        const kind = (POV.GAME && POV.GAME.items && POV.GAME.items[o.name]) || o.name; // another game's name for the same thing
+        if (kind === 'brass lantern' || kind === 'torch') {
           const m = POV.items.build(Object.assign({ held: true }, o));
           m.position.set(0.4, -0.62, -0.95);
-          m.scale.setScalar(o.name === 'torch' ? 0.5 : 0.85);
+          m.scale.setScalar(kind === 'torch' ? 0.5 : 0.85);
           m.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.userData.noShadowCast = true; } });
           this.handGroup.add(m);
-          if (o.on && o.name === 'brass lantern' && snap.lit && !snap.litRoom) {
+          if (o.on && kind === 'brass lantern' && snap.lit && !snap.litRoom) {
             // already lit by the scene lamp light
           } else if (o.on) {
             const l = new THREE.PointLight(0xffc070, 4, 6, 2);

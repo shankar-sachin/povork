@@ -3,8 +3,8 @@
 An unofficial first-person 3D port of Zork I that you play in the browser. You still type
 commands into the parser, but you also see every room in 3D, can click doorways to walk,
 and click objects to examine them. It now lives inside **Inkwell**, a small library of classic
-text adventures: Zork I, II and III, each with a 3D map of the game, and Zork I with the full
-3D view and roleplay mode.
+text adventures: Zork I, II and III, every room of all three in 3D, each with a 3D map of the
+game, and Zork I with its villains and roleplay mode.
 
 ## Run it
 
@@ -40,8 +40,11 @@ Both run their original story files (Zork II release 63, Zork III release 25), f
 2025 MIT release as Zork I. `js/data/games.js` holds each game's numbers (which attribute means
 "invisible", which variable means "lit"), which Infocom's compiler assigned per game; Zork II's
 and III's were read from the assembler sources Microsoft published with them and checked
-against the running games. Text and map work fully. Their 3D rooms are generic for now (the
-hand-built rooms, creatures and items are Zork I's), and roleplay mode is meant for Zork I.
+against the running games. Text, map and 3D rooms work fully: every room of both games has its
+own look in `js/data/rooms3d-zork23.js`, set from the room's description in the game, and their
+items reuse Zork I's models where the game has the same thing under another name. Their creatures
+(the wizard, the dragon, the princess, Cerberus, the Dungeon Master and the rest) are still to
+come, and roleplay mode is meant for Zork I.
 
 ## How it works
 
@@ -54,6 +57,7 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 |---|---|
 | `js/world.js` | Reads live game memory: room, exits (doors, conditional exits), visible objects, light, inventory. |
 | `js/data/rooms3d.js` | Pure data: each room's shape, mood, materials and props. Edit this to restyle rooms. |
+| `js/data/rooms3d-zork23.js` | The same for every room of Zork II and Zork III. |
 | `js/view/renderer.js` | Builds each room: textured walls with doorways cut for the exits, clickable exit markers, lighting, sky, fog, shadows and the post-processing chain. |
 | `js/view/nature.js` | Wind-blown grass, bark-and-leaf trees, water, particles (dust, mist, embers...) and light shafts. |
 | `js/view/props.js` | Room dressing and object meshes (house, dam, temple, lantern, sword, trophy case, boat...). |

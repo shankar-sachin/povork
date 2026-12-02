@@ -40,6 +40,15 @@
       attrs: { TOUCH: 2, TRANS: 7, SURFACE: 8, INVISIBLE: 9, OPEN: 11, NDESC: 14, READ: 16, TAKE: 17, CONT: 18, ON: 19, FOOD: 20, DOOR: 22, VEH: 27, WEAPON: 29, ACTOR: 30, LIGHT: 31 },
       globals: { HERE: 0, SCORE: 1, MOVES: 2, VERBOSE: 9, LIT: 52 },
       globalProp: 12,
+      // objects drawn with a Zork I model of the same kind of thing
+      items: {
+        lamp: 'brass lantern', 'elvish sword': 'sword', 'broken brass lantern': 'broken lantern',
+        'blue book': 'black book', 'green book': 'black book', 'purple book': 'black book', 'white book': 'black book',
+        newspaper: 'leaflet', card: 'leaflet', 'bank brochure': 'leaflet', 'green piece of paper': 'leaflet',
+        'black string': 'rope', 'stoppered glass flask filled with liquid': 'glass bottle', 'Frobozz Magic Grue Repellent': 'glass bottle',
+        'priceless zorkmid': 'zorkmid', 'rotten wooden chest': 'trunk of jewels', 'golden dragon statuette': 'jade figurine',
+        'red crystal sphere': 'beautiful brass bauble', 'blue crystal sphere': 'beautiful brass bauble', 'black crystal sphere': 'beautiful brass bauble', 'clear crystal sphere': 'beautiful brass bauble',
+      },
     },
     zork3: {
       id: 'zork3',
@@ -56,6 +65,11 @@
       attrs: { TRANS: 6, SURFACE: 8, TOUCH: 9, INVISIBLE: 10, OPEN: 11, NDESC: 14, READ: 16, TAKE: 17, CONT: 18, ON: 19, FOOD: 20, DOOR: 22, VEH: 27, WEAPON: 29, ACTOR: 30, LIGHT: 31 },
       globals: { HERE: 0, SCORE: 1, MOVES: 2, VERBOSE: 11, LIT: 62 },
       globalProp: 10,
+      items: {
+        lamp: 'brass lantern', 'very ancient book': 'black book', chest: 'trunk of jewels', 'piece of waybread': 'lunch',
+        vial: 'glass bottle', 'Frobozz Magic Grue Repellent': 'glass bottle', 'jewelled knife': 'nasty knife',
+        'pile of assorted valuables': 'pot of gold', 'golden amulet': 'beautiful brass bauble', 'warning note': 'leaflet',
+      },
     },
   };
   const POV = (G.POV = G.POV || {});

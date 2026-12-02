@@ -677,7 +677,10 @@
 
   P.skylight = (s, look) => {
     const THREE = T();
-    const light = mesh(new THREE.CylinderGeometry(0.8, 1.6, look.size[1], 8, 1, true), mat(0xfff2c0, { op: 0.12, e: 0xfff2c0, ei: 0.5, double: true }), 0, look.size[1] / 2, 0);
+    // a shaft of daylight; `at` moves it off the middle so the camera is not standing inside it
+    const [x, z] = s.at || [0, 0];
+    const r = s.r || 1;
+    const light = mesh(new THREE.CylinderGeometry(0.8 * r, 1.6 * r, look.size[1], 8, 1, true), mat(0xfff2c0, { op: 0.12, e: 0xfff2c0, ei: 0.5, double: true }), x, look.size[1] / 2, z);
     return light;
   };
 
@@ -1691,10 +1694,12 @@
     const hue = h % 360;
     return new (T().Color)().setHSL(hue / 360, 0.35, 0.5).getHex();
   }
+  // another game's name for a thing Zork I already has a model of (js/data/games.js, items)
+  const alias = (name) => (POV.GAME && POV.GAME.items && POV.GAME.items[name]) || name;
   POV.items = {
     builders: I,
     build(o) {
-      const fn = I[o.name];
+      const fn = I[alias(o.name)];
       if (fn) return fn(o);
       // No bespoke mesh: a small burlap-wrapped bundle for things you can carry, a stone for the rest.
       if (o.take) {
@@ -1710,7 +1715,7 @@
       g.userData.generic = true;
       return g;
     },
-    has(name) { return !!I[name]; },
+    has(name) { return !!I[alias(name)]; },
     model: modelItem,
   };
 })(globalThis);
