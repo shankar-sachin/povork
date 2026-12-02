@@ -18,9 +18,28 @@
   <div id="bar"></div>
   <div id="name"></div>
   <canvas id="c"></canvas>
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    window.POV = window.POV || {};
+    POV.threeReady = new Promise((resolve) => { POV.resolveThree = resolve; });
+  </script>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+  </script>
+  <script type="module">
+    import * as THREE_NS from 'three';
+    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    globalThis.THREE = Object.assign({}, THREE_NS, { RGBELoader, RoundedBoxGeometry });
+    POV.resolveThree(globalThis.THREE);
+  </script>
+  <script src="../js/view/assets.js"></script>
+  <script src="../assets/index.js"></script>
   <script src="../js/view/characters.js"></script>
   <script>
+  // assets.js resolves paths relative to the page; the gallery lives in tools/, so point it up a level.
+  document.head.appendChild(Object.assign(document.createElement('base'), { href: '../' }));
+  </script>
+  <script type="module">
     // Turntable viewer for the character models. ?model=troll&angle=0.6&still=1
     const params = new URLSearchParams(location.search);
     const C = POV.characters;
@@ -44,6 +63,8 @@
 
     const canvas = document.getElementById('c');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(window.devicePixelRatio || 1);
     renderer.shadowMap.enabled = true;
     const scene = new THREE.Scene();

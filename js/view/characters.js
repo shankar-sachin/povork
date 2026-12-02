@@ -12,12 +12,18 @@
   const T = () => G.THREE;
 
   // ---- shared helpers -------------------------------------------------------------
+  // Physically based material. Options: r roughness, m metalness, e/ei emissive, op opacity,
+  // double, flat (faceted), skin (soft sheen), wet (clearcoat, for eyes and teeth),
+  // detail: CC0 texture key whose normal map adds surface grain (pores, weave, grain),
+  // detailMap: also use that texture's colour, tinted by `color` (cloth, leather, burlap).
   function mat(color, o = {}) {
     const THREE = T();
-    return new THREE.MeshStandardMaterial({
+    const physical = o.skin || o.wet;
+    const M = physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+    const m = new M({
       color,
-      flatShading: o.flat !== false,
-      roughness: o.r ?? 0.85,
+      flatShading: o.flat === true,
+      roughness: o.r ?? (o.wet ? 0.25 : 0.72),
       metalness: o.m ?? 0,
       emissive: o.e ?? 0x000000,
       emissiveIntensity: o.ei ?? 1,
@@ -26,6 +32,33 @@
       side: o.double ? THREE.DoubleSide : THREE.FrontSide,
       depthWrite: o.op === undefined || o.op > 0.6,
     });
+    if (o.skin) {
+      m.sheen = 0.6;
+      m.sheenRoughness = 0.55;
+      m.sheenColor = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35);
+    }
+    if (o.wet) {
+      m.clearcoat = 1;
+      m.clearcoatRoughness = 0.08;
+    }
+    if (o.detail && POV.assets) {
+      const rep = o.repeat ?? 3;
+      POV.assets.textures(o.detail, '1k').then((tx) => {
+        const n = tx.normal.clone();
+        n.repeat.set(rep, rep);
+        n.needsUpdate = true;
+        m.normalMap = n;
+        m.normalScale = new THREE.Vector2(o.detailStrength ?? 0.6, o.detailStrength ?? 0.6);
+        if (o.detailMap) {
+          const c = tx.map.clone();
+          c.repeat.set(rep, rep);
+          c.needsUpdate = true;
+          m.map = c;
+        }
+        m.needsUpdate = true;
+      }).catch(() => {});
+    }
+    return m;
   }
 
   function mesh(geo, m, x = 0, y = 0, z = 0) {
@@ -43,16 +76,16 @@
   }
 
   // A limb segment hanging down from its pivot: returns { pivot, end } where `end` is the joint at the far end.
-  function segment(r1, r2, len, m, seg = 7) {
+  function segment(r1, r2, len, m, seg = 14) {
     const THREE = T();
     const pivot = group();
-    const geo = new THREE.CylinderGeometry(r1, r2, len, seg, 1);
+    const geo = new THREE.CylinderGeometry(r1, r2, len, seg, 10);
     const body = mesh(geo, m, 0, -len / 2, 0);
     pivot.add(body);
     // rounded joint caps
-    pivot.add(mesh(new THREE.IcosahedronGeometry(r1 * 1.02, 0), m, 0, 0, 0));
+    pivot.add(mesh(new THREE.IcosahedronGeometry(r1 * 1.02, 1), m, 0, 0, 0));
     const end = group(0, -len, 0);
-    end.add(mesh(new THREE.IcosahedronGeometry(r2 * 1.02, 0), m));
+    end.add(mesh(new THREE.IcosahedronGeometry(r2 * 1.02, 1), m));
     pivot.add(end);
     return { pivot, end };
   }
@@ -60,7 +93,7 @@
   // Lathe from [radius, height] points, with optional per-vertex jitter for an organic, hand-carved look.
   function lathe(points, m, segs = 10, jitter = 0, seed = 1) {
     const THREE = T();
-    const geo = new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), segs);
+    const geo = new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), segs * 2);
     if (jitter) jitterGeo(geo, jitter, seed);
     return mesh(geo, m);
   }
@@ -117,7 +150,7 @@
     const wood = mat(0x5a3b22);
     const steel = mat(0x9aa3a8, { m: 0.6, r: 0.4 });
     const blood = mat(0x7a1010, { r: 0.5, e: 0x200000 });
-    const haft = mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.35, 6), wood, 0, 0, 0);
+    const haft = mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.35, 12), wood, 0, 0, 0);
     g.add(haft);
     // leather grip wraps
     for (let i = 0; i < 4; i++) g.add(mesh(new THREE.TorusGeometry(0.047, 0.012, 4, 8), mat(0x2e2016), 0, -0.45 + i * 0.07, 0).rotateX(Math.PI / 2));
@@ -131,9 +164,9 @@
     const blade = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 1 }), steel, 0.03, 0.52, -0.015);
     g.add(blade);
     // back spike
-    g.add(mesh(new THREE.ConeGeometry(0.035, 0.16, 4), steel, -0.1, 0.52, 0).rotateZ(Math.PI / 2));
+    g.add(mesh(new THREE.ConeGeometry(0.035, 0.16, 10), steel, -0.1, 0.52, 0).rotateZ(Math.PI / 2));
     // poll cap
-    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 6), steel, 0, 0.52, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12), steel, 0, 0.52, 0));
     if (bloody) {
       const smear = new THREE.Shape();
       smear.moveTo(0.3, -0.2);
@@ -148,7 +181,7 @@
       sm2.position.x = 0.03 + 0.72;
       g.add(sm2);
       // drips
-      for (let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.012, 0.06, 4), blood, 0.33 + i * 0.03, 0.29 - i * 0.03, 0.02).rotateX(Math.PI));
+      for (let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.012, 0.06, 10), blood, 0.33 + i * 0.03, 0.29 - i * 0.03, 0.02).rotateX(Math.PI));
     }
     g.userData.kind = 'axe';
     return g;
@@ -156,12 +189,12 @@
 
   function troll() {
     const THREE = T();
-    const skin = mat(0x6e7d57);
-    const skinDark = mat(0x55613f);
-    const hide = mat(0x5b3f28);
+    const skin = mat(0x6e7d57, { skin: true, detail: 'leather', detailStrength: 0.9, repeat: 4 });
+    const skinDark = mat(0x55613f, { skin: true, detail: 'leather', detailStrength: 1.0, repeat: 4 });
+    const hide = mat(0x8a6a50, { detail: 'leather', detailMap: true, repeat: 2 });
     const nail = mat(0xc9bd8f, { r: 0.6 });
-    const ivory = mat(0xe8dcb5, { r: 0.5 });
-    const eyeM = mat(0xffb030, { e: 0xff8a00, ei: 1.6 });
+    const ivory = mat(0xe8dcb5, { r: 0.4, wet: true });
+    const eyeM = mat(0xffb030, { e: 0xff8a00, ei: 1.6, wet: true });
     const hair = mat(0x2a2a22);
 
     const root = group();
@@ -188,7 +221,7 @@
         const toe = mesh(new THREE.CapsuleGeometry(0.045, 0.06, 2, 6), skinDark, k * 0.08, -0.04, 0.32);
         toe.rotation.x = Math.PI / 2;
         foot.add(toe);
-        foot.add(mesh(new THREE.ConeGeometry(0.025, 0.06, 4), nail, k * 0.08, -0.04, 0.39).rotateX(Math.PI / 2));
+        foot.add(mesh(new THREE.ConeGeometry(0.025, 0.06, 10), nail, k * 0.08, -0.04, 0.39).rotateX(Math.PI / 2));
       }
       shin.end.add(foot);
       hip.add(thigh.pivot);
@@ -205,9 +238,9 @@
     body.add(belt);
     // a bone tied to the belt as a trophy
     const bone = group(0.35, 0.05, 0.22);
-    bone.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 5), ivory).rotateZ(0.4));
-    bone.add(mesh(new THREE.IcosahedronGeometry(0.035, 0), ivory, 0.04, 0.09, 0));
-    bone.add(mesh(new THREE.IcosahedronGeometry(0.035, 0), ivory, -0.04, -0.09, 0));
+    bone.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 10), ivory).rotateZ(0.4));
+    bone.add(mesh(new THREE.IcosahedronGeometry(0.035, 1), ivory, 0.04, 0.09, 0));
+    bone.add(mesh(new THREE.IcosahedronGeometry(0.035, 1), ivory, -0.04, -0.09, 0));
     body.add(bone);
 
     // ---- torso: barrel chest, hunched forward
@@ -220,11 +253,11 @@
     );
     chest.scale.set(1.05, 1, 0.8);
     spine.add(chest);
-    const belly = mesh(new THREE.IcosahedronGeometry(0.36, 1), skin, 0, 0.3, 0.17);
+    const belly = mesh(new THREE.IcosahedronGeometry(0.36, 2), skin, 0, 0.3, 0.17);
     belly.scale.set(1, 0.9, 0.85);
     spine.add(belly);
     // shoulder hump
-    const hump = mesh(new THREE.IcosahedronGeometry(0.42, 1), skinDark, 0, 0.92, -0.2);
+    const hump = mesh(new THREE.IcosahedronGeometry(0.42, 2), skinDark, 0, 0.92, -0.2);
     hump.scale.set(1.25, 0.7, 0.9);
     spine.add(hump);
     // warts
@@ -235,7 +268,7 @@
     }
     // ridge of coarse hair along the spine
     for (let i = 0; i < 6; i++) {
-      const tuft = mesh(new THREE.ConeGeometry(0.05, 0.16, 4), hair, (i % 2 ? 0.04 : -0.04), 0.55 + i * 0.09, -0.4 + i * 0.01);
+      const tuft = mesh(new THREE.ConeGeometry(0.05, 0.16, 10), hair, (i % 2 ? 0.04 : -0.04), 0.55 + i * 0.09, -0.4 + i * 0.01);
       tuft.rotation.x = -0.9;
       spine.add(tuft);
     }
@@ -243,12 +276,12 @@
     // ---- head: low-slung, jutting jaw, tusks
     const neck = group(0, 1.07, 0.26);
     spine.add(neck);
-    neck.add(mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.2, 7), skin, 0, -0.02, -0.06).rotateX(-0.5));
+    neck.add(mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.2, 14), skin, 0, -0.02, -0.06).rotateX(-0.5));
     const head = group(0, 0.05, 0.12);
     head.rotation.x = -0.38; // counter the hunch so he looks forward
     neck.add(head);
     // Cranium: low, broad and sloping back from a shelf of a brow.
-    const skullGeo = new THREE.IcosahedronGeometry(0.26, 1);
+    const skullGeo = new THREE.IcosahedronGeometry(0.26, 2);
     jitterGeo(skullGeo, 0.03, 77);
     const skull = mesh(skullGeo, skin, 0, 0.17, -0.04);
     skull.scale.set(1.08, 0.78, 1.02);
@@ -259,57 +292,57 @@
     head.add(brow);
     // Cheeks and a bulbous, hooked nose.
     for (const side of [-1, 1]) {
-      const cheek = mesh(new THREE.IcosahedronGeometry(0.1, 0), skin, 0.13 * side, 0.06, 0.15);
+      const cheek = mesh(new THREE.IcosahedronGeometry(0.1, 1), skin, 0.13 * side, 0.06, 0.15);
       cheek.scale.set(1, 0.8, 0.9);
       head.add(cheek);
     }
-    const nose = mesh(new THREE.IcosahedronGeometry(0.075, 1), skinDark, 0, 0.09, 0.26);
+    const nose = mesh(new THREE.IcosahedronGeometry(0.075, 2), skinDark, 0, 0.09, 0.26);
     nose.scale.set(1.05, 1.25, 1.1);
     head.add(nose);
-    const noseTip = mesh(new THREE.IcosahedronGeometry(0.05, 0), skinDark, 0, 0.02, 0.3);
+    const noseTip = mesh(new THREE.IcosahedronGeometry(0.05, 1), skinDark, 0, 0.02, 0.3);
     head.add(noseTip);
-    for (const side of [-1, 1]) head.add(mesh(new THREE.IcosahedronGeometry(0.018, 0), mat(0x1c1c14), 0.035 * side, 0.0, 0.31));
+    for (const side of [-1, 1]) head.add(mesh(new THREE.IcosahedronGeometry(0.018, 1), mat(0x1c1c14), 0.035 * side, 0.0, 0.31));
     // Small, deep-set eyes glowing from under the brow.
     const eyes = [];
     for (const side of [-1, 1]) {
       head.add(mesh(new THREE.CircleGeometry(0.05, 7), mat(0x1d2016, { double: true }), 0.1 * side, 0.15, 0.205));
-      const eye = mesh(new THREE.IcosahedronGeometry(0.026, 1), eyeM, 0.1 * side, 0.15, 0.21);
+      const eye = mesh(new THREE.IcosahedronGeometry(0.026, 2), eyeM, 0.1 * side, 0.15, 0.21);
       head.add(eye);
       eyes.push(eye);
       // ragged, notched ears
-      const ear = mesh(new THREE.ConeGeometry(0.07, 0.26, 4), skin, 0.27 * side, 0.15, -0.04);
+      const ear = mesh(new THREE.ConeGeometry(0.07, 0.26, 10), skin, 0.27 * side, 0.15, -0.04);
       ear.rotation.z = -1.25 * side;
       ear.rotation.y = 0.35 * side;
       head.add(ear);
-      head.add(mesh(new THREE.ConeGeometry(0.02, 0.05, 3), mat(0x2a2a22), 0.35 * side, 0.19, -0.04).rotateZ(-0.5 * side));
+      head.add(mesh(new THREE.ConeGeometry(0.02, 0.05, 10), mat(0x2a2a22), 0.35 * side, 0.19, -0.04).rotateZ(-0.5 * side));
     }
     // Lower jaw: wide, heavy, and jutting well past the upper lip (classic underbite).
     const jaw = group(0, 0.03, -0.04);
     head.add(jaw);
-    const jawGeo = new THREE.IcosahedronGeometry(0.21, 1);
+    const jawGeo = new THREE.IcosahedronGeometry(0.21, 2);
     jitterGeo(jawGeo, 0.02, 78);
     const jawMesh = mesh(jawGeo, skin, 0, -0.07, 0.16);
     jawMesh.scale.set(1.3, 0.58, 0.95);
     jaw.add(jawMesh);
-    const chinM = mesh(new THREE.IcosahedronGeometry(0.08, 0), skinDark, 0, -0.12, 0.3);
+    const chinM = mesh(new THREE.IcosahedronGeometry(0.08, 1), skinDark, 0, -0.12, 0.3);
     chinM.scale.set(1.5, 0.7, 0.8);
     jaw.add(chinM);
     // Gappy lower teeth and two big tusks curling up past the nose.
     for (let k = -2; k <= 2; k++) {
       if (k === 1) continue;
-      jaw.add(mesh(new THREE.ConeGeometry(0.017, 0.045, 4), ivory, k * 0.045, 0.0, 0.31 - Math.abs(k) * 0.015));
+      jaw.add(mesh(new THREE.ConeGeometry(0.017, 0.045, 10), ivory, k * 0.045, 0.0, 0.31 - Math.abs(k) * 0.015));
     }
     for (const side of [-1, 1]) {
       const tusk = group(0.12 * side, -0.02, 0.27);
       tusk.rotation.z = -0.32 * side;
       tusk.rotation.x = -0.25;
-      tusk.add(mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.1, 6), ivory, 0, 0.05, 0));
-      tusk.add(mesh(new THREE.ConeGeometry(0.022, 0.1, 6), ivory, 0, 0.15, 0.01).rotateX(-0.25));
+      tusk.add(mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.1, 12), ivory, 0, 0.05, 0));
+      tusk.add(mesh(new THREE.ConeGeometry(0.022, 0.1, 12), ivory, 0, 0.15, 0.01).rotateX(-0.25));
       jaw.add(tusk);
     }
     // scraggly top-knot
     for (let i = 0; i < 5; i++) {
-      const s = mesh(new THREE.ConeGeometry(0.04, 0.18, 4), hair, (i - 2) * 0.05, 0.36, -0.05 - Math.abs(i - 2) * 0.03);
+      const s = mesh(new THREE.ConeGeometry(0.04, 0.18, 10), hair, (i - 2) * 0.05, 0.36, -0.05 - Math.abs(i - 2) * 0.03);
       s.rotation.x = -0.5;
       s.rotation.z = (i - 2) * 0.2;
       head.add(s);
@@ -320,7 +353,7 @@
     for (const side of [-1, 1]) {
       const shoulder = group(0.6 * side, 0.82, 0.02);
       spine.add(shoulder);
-      shoulder.add(mesh(new THREE.IcosahedronGeometry(0.2, 1), skin));
+      shoulder.add(mesh(new THREE.IcosahedronGeometry(0.2, 2), skin));
       const upper = segment(0.17, 0.14, 0.68, skin);
       upper.pivot.rotation.z = 0.25 * side;
       upper.pivot.rotation.x = -0.38;
@@ -329,12 +362,12 @@
       upper.end.add(fore.pivot);
       // hand: fist with knuckles and claws
       const hand = group(0, -0.05, 0);
-      hand.add(mesh(new THREE.IcosahedronGeometry(0.15, 1), skinDark, 0, -0.06, 0));
+      hand.add(mesh(new THREE.IcosahedronGeometry(0.15, 2), skinDark, 0, -0.06, 0));
       for (let k = 0; k < 4; k++) {
         const f = mesh(new THREE.CapsuleGeometry(0.035, 0.08, 2, 5), skinDark, (k - 1.5) * 0.06, -0.17, 0.06);
         f.rotation.x = 0.9;
         hand.add(f);
-        hand.add(mesh(new THREE.ConeGeometry(0.02, 0.05, 4), nail, (k - 1.5) * 0.06, -0.23, 0.12).rotateX(2.4));
+        hand.add(mesh(new THREE.ConeGeometry(0.02, 0.05, 10), nail, (k - 1.5) * 0.06, -0.23, 0.12).rotateX(2.4));
       }
       fore.end.add(hand);
       shoulder.add(upper.pivot);
@@ -429,8 +462,8 @@
     s.lineTo(-0.018, 0);
     g.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 }), steel, 0, 0.02, -0.003));
     g.add(mesh(new THREE.BoxGeometry(0.11, 0.02, 0.025), mat(0x8b7a3a, { m: 0.7, r: 0.35 }), 0, 0.01, 0));
-    g.add(mesh(new THREE.CylinderGeometry(0.016, 0.014, 0.11, 6), mat(0x1e1a1a), 0, -0.055, 0));
-    g.add(mesh(new THREE.IcosahedronGeometry(0.02, 0), mat(0x8b7a3a, { m: 0.7, r: 0.35 }), 0, -0.115, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.016, 0.014, 0.11, 12), mat(0x1e1a1a), 0, -0.055, 0));
+    g.add(mesh(new THREE.IcosahedronGeometry(0.02, 1), mat(0x8b7a3a, { m: 0.7, r: 0.35 }), 0, -0.115, 0));
     g.userData.kind = 'stiletto';
     return g;
   }
@@ -438,17 +471,17 @@
   function lootSack() {
     const THREE = T();
     const g = group();
-    const burlap = mat(0x7a6544);
-    const sack = mesh(new THREE.IcosahedronGeometry(0.3, 1), burlap);
+    const burlap = mat(0xc8a878, { detail: 'burlap', detailMap: true, repeat: 2 });
+    const sack = mesh(new THREE.IcosahedronGeometry(0.3, 2), burlap);
     sack.scale.set(1, 1.15, 0.85);
     jitterGeo(sack.geometry, 0.07, 21);
     g.add(sack);
-    const neck = mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.14, 6), burlap, 0, 0.36, 0);
+    const neck = mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.14, 12), burlap, 0, 0.36, 0);
     g.add(neck);
     g.add(mesh(new THREE.TorusGeometry(0.07, 0.02, 4, 8), mat(0x3b2d1a), 0, 0.33, 0).rotateX(Math.PI / 2));
-    g.add(mesh(new THREE.ConeGeometry(0.12, 0.14, 6), burlap, 0, 0.48, 0).rotateX(Math.PI));
+    g.add(mesh(new THREE.ConeGeometry(0.12, 0.14, 12), burlap, 0, 0.48, 0).rotateX(Math.PI));
     // a glint of gold poking out of a tear
-    g.add(mesh(new THREE.IcosahedronGeometry(0.05, 0), mat(0xe0b440, { m: 0.9, r: 0.3, e: 0x302000 }), 0.17, 0.05, 0.2));
+    g.add(mesh(new THREE.IcosahedronGeometry(0.05, 1), mat(0xe0b440, { m: 0.9, r: 0.3, e: 0x302000 }), 0.17, 0.05, 0.2));
     g.add(mesh(new THREE.CircleGeometry(0.08, 6), mat(0x2a2116, { double: true }), 0.18, 0.04, 0.215));
     g.userData.kind = 'sack';
     return g;
@@ -456,11 +489,11 @@
 
   function thief() {
     const THREE = T();
-    const cloakM = mat(0x2a2a31, { double: true });
+    const cloakM = mat(0x3a3a44, { double: true, detail: 'burlap', detailMap: true, detailStrength: 0.8, repeat: 3 });
     const cloakIn = mat(0x15141a, { double: true });
-    const leather = mat(0x3d2c22);
-    const skin = mat(0x9b8a78);
-    const eyeM = mat(0xdfe8ff, { e: 0x9fb4ff, ei: 1.3 });
+    const leather = mat(0x6a5040, { detail: 'leather', detailMap: true, repeat: 2 });
+    const skin = mat(0x9b8a78, { skin: true });
+    const eyeM = mat(0xdfe8ff, { e: 0x9fb4ff, ei: 1.3, wet: true });
 
     const root = group();
     root.userData.kind = 'thief';
@@ -523,7 +556,7 @@
     hood.scale.set(1, 1.15, 1.15);
     head.add(hood);
     // drape point at the back of the hood
-    const point = mesh(new THREE.ConeGeometry(0.1, 0.32, 5), cloakM, 0, 0.12, -0.2);
+    const point = mesh(new THREE.ConeGeometry(0.1, 0.32, 10), cloakM, 0, 0.12, -0.2);
     point.rotation.x = -2.2;
     head.add(point);
     // shadowed face inside the hood
@@ -531,7 +564,7 @@
     face.scale.set(0.9, 1.05, 0.8);
     head.add(face);
     // just a sliver of gaunt chin catches the light
-    const chin = mesh(new THREE.ConeGeometry(0.06, 0.1, 5), skin, 0, -0.1, 0.11);
+    const chin = mesh(new THREE.ConeGeometry(0.06, 0.1, 10), skin, 0, -0.1, 0.11);
     chin.rotation.x = Math.PI + 0.5;
     head.add(chin);
     const eyes = group(0, 0.03, 0.135);
@@ -553,7 +586,7 @@
       fore.pivot.rotation.x = -1.1;
       upper.end.add(fore.pivot);
       // sleeve cuff and gloved hand
-      fore.end.add(mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.05, 7), cloakIn));
+      fore.end.add(mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.05, 14), cloakIn));
       const hand = group(0, -0.07, 0);
       hand.add(mesh(new THREE.BoxGeometry(0.07, 0.1, 0.05), leather));
       hand.add(mesh(new THREE.CapsuleGeometry(0.014, 0.04, 2, 4), leather, 0.03 * side, 0.01, 0.03).rotateX(1.2));
@@ -578,7 +611,7 @@
     const rod = (a, b) => {
       const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
       const len = va.distanceTo(vb);
-      const m = mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 5), rope);
+      const m = mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 10), rope);
       m.position.copy(va).add(vb).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
       strap.add(m);
@@ -636,14 +669,14 @@
   // =====================================================================================
   function cyclops() {
     const THREE = T();
-    const skin = mat(0xb48466);
-    const skinDark = mat(0x936a50);
-    const hide = mat(0x6a4a2e);
+    const skin = mat(0xb48466, { skin: true, detail: 'leather', detailStrength: 0.7, repeat: 5 });
+    const skinDark = mat(0x936a50, { skin: true, detail: 'leather', detailStrength: 0.8, repeat: 5 });
+    const hide = mat(0x9a7a5e, { detail: 'leather', detailMap: true, repeat: 2 });
     const fur = mat(0x8a6a48);
-    const tooth = mat(0xe9dfc0, { r: 0.5 });
-    const white = mat(0xf1eee6, { r: 0.4, flat: false });
-    const iris = mat(0x3f7a52, { r: 0.3, flat: false });
-    const pupil = mat(0x050505, { r: 0.2, flat: false });
+    const tooth = mat(0xe9dfc0, { r: 0.35, wet: true });
+    const white = mat(0xf1eee6, { r: 0.2, wet: true });
+    const iris = mat(0x3f7a52, { r: 0.2, wet: true });
+    const pupil = mat(0x050505, { r: 0.1, wet: true });
     const mouthM = mat(0x2a0d0d);
 
     const root = group();
@@ -660,7 +693,7 @@
       thigh.end.add(shin.pivot);
       const foot = group();
       foot.add(mesh(new THREE.BoxGeometry(0.42, 0.16, 0.58), skinDark, 0, -0.02, 0.12));
-      for (let k = 0; k < 4; k++) foot.add(mesh(new THREE.IcosahedronGeometry(0.06, 0), skinDark, (k - 1.5) * 0.09, -0.04, 0.43));
+      for (let k = 0; k < 4; k++) foot.add(mesh(new THREE.IcosahedronGeometry(0.06, 1), skinDark, (k - 1.5) * 0.09, -0.04, 0.43));
       // rope sandal straps
       foot.add(mesh(new THREE.TorusGeometry(0.22, 0.025, 4, 10), hide, 0, 0.04, 0.12).rotateX(Math.PI / 2));
       shin.end.add(foot);
@@ -686,7 +719,7 @@
     torso.add(tunic);
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
-      const tip = mesh(new THREE.ConeGeometry(0.09, 0.2, 3), hide, Math.sin(a) * 0.86, -0.48, Math.cos(a) * 0.74);
+      const tip = mesh(new THREE.ConeGeometry(0.09, 0.2, 10), hide, Math.sin(a) * 0.86, -0.48, Math.cos(a) * 0.74);
       tip.rotation.x = Math.PI;
       torso.add(tip);
     }
@@ -694,14 +727,14 @@
     strap.rotation.z = -0.55;
     torso.add(strap);
     // fur trim at the neckline of the strap
-    for (let i = 0; i < 6; i++) torso.add(mesh(new THREE.IcosahedronGeometry(0.07, 0), fur, -0.1 + i * 0.1, 0.92 + i * 0.09, 0.55));
+    for (let i = 0; i < 6; i++) torso.add(mesh(new THREE.IcosahedronGeometry(0.07, 1), fur, -0.1 + i * 0.1, 0.92 + i * 0.09, 0.55));
 
     // ---- head: massive, bald, one huge eye
     const neck = group(0, 1.58, 0.05);
     torso.add(neck);
     const head = group(0, 0.42, 0.05);
     neck.add(head);
-    const skull = mesh(new THREE.IcosahedronGeometry(0.5, 2), skin, 0, 0, 0);
+    const skull = mesh(new THREE.IcosahedronGeometry(0.5, 3), skin, 0, 0, 0);
     skull.scale.set(1, 1.05, 0.95);
     head.add(skull);
     // heavy single brow
@@ -733,10 +766,10 @@
     lidBot.rotation.x = Math.PI + 1.4;
     eyeball.add(lidBot);
     // nose: wide, flat, flared
-    const nose = mesh(new THREE.IcosahedronGeometry(0.12, 0), skinDark, 0, -0.15, 0.46);
+    const nose = mesh(new THREE.IcosahedronGeometry(0.12, 1), skinDark, 0, -0.15, 0.46);
     nose.scale.set(1.5, 0.8, 0.9);
     head.add(nose);
-    for (const side of [-1, 1]) head.add(mesh(new THREE.IcosahedronGeometry(0.03, 0), mat(0x2a1a14), 0.07 * side, -0.19, 0.53));
+    for (const side of [-1, 1]) head.add(mesh(new THREE.IcosahedronGeometry(0.03, 1), mat(0x2a1a14), 0.07 * side, -0.19, 0.53));
     // mouth with a jagged, gappy set of teeth
     const mouth = group(0, -0.32, 0.38);
     head.add(mouth);
@@ -746,23 +779,23 @@
     for (let k = 0; k < 7; k++) {
       if (k === 2) continue; // missing tooth
       const h = 0.05 + tr() * 0.05;
-      const tt = mesh(new THREE.ConeGeometry(0.025, h, 4), tooth, -0.2 + k * 0.066, 0.06 - h / 2, 0.065);
+      const tt = mesh(new THREE.ConeGeometry(0.025, h, 10), tooth, -0.2 + k * 0.066, 0.06 - h / 2, 0.065);
       tt.rotation.x = Math.PI;
       tt.rotation.z = (tr() - 0.5) * 0.4;
       mouth.add(tt);
     }
-    for (let k = 0; k < 5; k++) mouth.add(mesh(new THREE.ConeGeometry(0.022, 0.05, 4), tooth, -0.14 + k * 0.07, -0.05, 0.065));
+    for (let k = 0; k < 5; k++) mouth.add(mesh(new THREE.ConeGeometry(0.022, 0.05, 10), tooth, -0.14 + k * 0.07, -0.05, 0.065));
     const jaw = mesh(new THREE.BoxGeometry(0.62, 0.22, 0.4), skin, 0, -0.43, 0.2);
     head.add(jaw);
     // ears
     for (const side of [-1, 1]) {
-      const ear = mesh(new THREE.IcosahedronGeometry(0.12, 0), skin, 0.5 * side, 0, 0);
+      const ear = mesh(new THREE.IcosahedronGeometry(0.12, 1), skin, 0.5 * side, 0, 0);
       ear.scale.set(0.4, 1.1, 0.8);
       head.add(ear);
     }
     // a few lonely hairs
     for (let i = 0; i < 3; i++) {
-      const h = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 3), mat(0x2b2116), -0.05 + i * 0.05, 0.56, 0);
+      const h = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 10), mat(0x2b2116), -0.05 + i * 0.05, 0.56, 0);
       h.rotation.z = (i - 1) * 0.5;
       head.add(h);
     }
@@ -772,7 +805,7 @@
     for (const side of [-1, 1]) {
       const shoulder = group(0.78 * side, 1.35, 0);
       torso.add(shoulder);
-      shoulder.add(mesh(new THREE.IcosahedronGeometry(0.3, 1), skin));
+      shoulder.add(mesh(new THREE.IcosahedronGeometry(0.3, 2), skin));
       const upper = segment(0.25, 0.21, 0.8, skin, 8);
       upper.pivot.rotation.z = 0.18 * side;
       const fore = segment(0.21, 0.19, 0.75, skin, 8);
@@ -859,16 +892,16 @@
     root.userData.kind = 'bat';
     const flyer = group();
     root.add(flyer);
-    const body = mesh(new THREE.IcosahedronGeometry(0.12, 1), furM);
+    const body = mesh(new THREE.IcosahedronGeometry(0.12, 2), furM);
     body.scale.set(0.9, 0.85, 1.4);
     flyer.add(body);
     const head = group(0, 0.05, 0.16);
     flyer.add(head);
-    head.add(mesh(new THREE.IcosahedronGeometry(0.075, 1), furM));
+    head.add(mesh(new THREE.IcosahedronGeometry(0.075, 2), furM));
     for (const side of [-1, 1]) {
-      head.add(mesh(new THREE.ConeGeometry(0.035, 0.11, 4), furM, 0.045 * side, 0.08, -0.01).rotateZ(-0.3 * side));
-      head.add(mesh(new THREE.IcosahedronGeometry(0.014, 0), mat(0xff3a3a, { e: 0xff2020, ei: 1.5 }), 0.03 * side, 0.02, 0.06));
-      head.add(mesh(new THREE.ConeGeometry(0.006, 0.03, 3), mat(0xffffff), 0.012 * side, -0.035, 0.065).rotateX(Math.PI));
+      head.add(mesh(new THREE.ConeGeometry(0.035, 0.11, 10), furM, 0.045 * side, 0.08, -0.01).rotateZ(-0.3 * side));
+      head.add(mesh(new THREE.IcosahedronGeometry(0.014, 1), mat(0xff3a3a, { e: 0xff2020, ei: 1.5 }), 0.03 * side, 0.02, 0.06));
+      head.add(mesh(new THREE.ConeGeometry(0.006, 0.03, 10), mat(0xffffff), 0.012 * side, -0.035, 0.065).rotateX(Math.PI));
     }
     const wings = [];
     for (const side of [-1, 1]) {
@@ -891,7 +924,7 @@
       // wing bones
       for (const [x, z] of [[0.22, -0.12], [0.48, -0.06], [0.42, 0.16], [0.26, 0.2]]) {
         const len = Math.hypot(x, z);
-        const bone = mesh(new THREE.CylinderGeometry(0.006, 0.004, len, 3), furM, (x * side) / 2, 0.002, z / 2);
+        const bone = mesh(new THREE.CylinderGeometry(0.006, 0.004, len, 10), furM, (x * side) / 2, 0.002, z / 2);
         bone.rotation.z = Math.PI / 2;
         bone.rotation.y = -Math.atan2(z, x * side);
         shoulder.add(bone);
@@ -932,7 +965,7 @@
       g.add(mouth);
       // trailing arms
       for (const side of [-1, 1]) {
-        const arm = mesh(new THREE.ConeGeometry(0.05, 0.4, 5), m, 0.22 * side, 0.45, 0.05);
+        const arm = mesh(new THREE.ConeGeometry(0.05, 0.4, 10), m, 0.22 * side, 0.45, 0.05);
         arm.rotation.z = 2.4 * side;
         g.add(arm);
       }
@@ -964,16 +997,16 @@
     root.add(bird);
     const plume = mat(0x3e7fc2);
     const breast = mat(0xe8a33a);
-    const body = mesh(new THREE.IcosahedronGeometry(0.07, 1), plume);
+    const body = mesh(new THREE.IcosahedronGeometry(0.07, 2), plume);
     body.scale.set(0.9, 0.9, 1.3);
     bird.add(body);
-    const chest = mesh(new THREE.IcosahedronGeometry(0.055, 1), breast, 0, -0.02, 0.04);
+    const chest = mesh(new THREE.IcosahedronGeometry(0.055, 2), breast, 0, -0.02, 0.04);
     bird.add(chest);
     const head = group(0, 0.07, 0.07);
     bird.add(head);
-    head.add(mesh(new THREE.IcosahedronGeometry(0.045, 1), plume));
-    head.add(mesh(new THREE.ConeGeometry(0.014, 0.05, 4), mat(0xe0c040), 0, -0.005, 0.06).rotateX(Math.PI / 2));
-    for (const side of [-1, 1]) head.add(mesh(new THREE.IcosahedronGeometry(0.009, 0), mat(0x050505), 0.03 * side, 0.012, 0.03));
+    head.add(mesh(new THREE.IcosahedronGeometry(0.045, 2), plume));
+    head.add(mesh(new THREE.ConeGeometry(0.014, 0.05, 10), mat(0xe0c040), 0, -0.005, 0.06).rotateX(Math.PI / 2));
+    for (const side of [-1, 1]) head.add(mesh(new THREE.IcosahedronGeometry(0.009, 1), mat(0x050505), 0.03 * side, 0.012, 0.03));
     // Fanned tail: three tapering feathers.
     const feather = (len, wid) => {
       const s = new THREE.Shape();
@@ -1008,9 +1041,9 @@
       bird.add(w);
       wings.push({ w, side });
     }
-    for (const side of [-1, 1]) bird.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 3), mat(0x8a6a3a), 0.025 * side, -0.08, 0));
+    for (const side of [-1, 1]) bird.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 10), mat(0x8a6a3a), 0.025 * side, -0.08, 0));
     // the branch it sits on
-    const branch = mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.2, 5), mat(0x4e3624), 0, -0.11, 0);
+    const branch = mesh(new THREE.CylinderGeometry(0.025, 0.035, 1.2, 10), mat(0x4e3624), 0, -0.11, 0);
     branch.rotation.z = Math.PI / 2;
     root.add(branch);
     let hopAt = 1;
@@ -1059,7 +1092,7 @@
     const gum = mat(0x3a0710, { e: 0x2a0005, ei: 0.6 });
     const throat = mat(0x8a0a12, { e: 0xff1020, ei: 1.4 });
     const tooth = mat(0xe8e0c8, { r: 0.4, e: 0x2a2018, ei: 0.4 });
-    const skull = mesh(new THREE.IcosahedronGeometry(0.5, 1), hide, 0, 0.12, -0.35);
+    const skull = mesh(new THREE.IcosahedronGeometry(0.5, 2), hide, 0, 0.12, -0.35);
     skull.scale.set(1.25, 0.8, 1.1);
     head.add(skull);
     // glowing throat deep inside
