@@ -1,0 +1,89 @@
+{
+  "_about": "Poly Haven (CC0) assets used by POVork. Key = name used in js/data/rooms3d.js; id = Poly Haven asset id. Regenerate with: python3 tools/fetch_assets.py Optional per entry: tiers (default both), background (skies; default true).",
+  "materials": {
+    "forest_floor": {
+      "id": "forest_floor"
+    },
+    "grass": {
+      "id": "leafy_grass"
+    },
+    "gravel": {
+      "id": "gravel"
+    },
+    "sand": {
+      "id": "coast_sand_01"
+    },
+    "mud": {
+      "id": "brown_mud_02"
+    },
+    "rock": {
+      "id": "rock_wall_08"
+    },
+    "dark_rock": {
+      "id": "dark_rock"
+    },
+    "cliff": {
+      "id": "cliff_side"
+    },
+    "marble": {
+      "id": "marble_01"
+    },
+    "planks": {
+      "id": "worn_planks"
+    },
+    "rough_wood": {
+      "id": "rough_wood"
+    },
+    "bark": {
+      "id": "bark_brown_02"
+    },
+    "plaster": {
+      "id": "painted_plaster_wall"
+    },
+    "brick": {
+      "id": "brick_wall_04"
+    },
+    "stone_wall": {
+      "id": "old_stone_wall"
+    },
+    "cobble": {
+      "id": "cobblestone_floor_01"
+    },
+    "concrete": {
+      "id": "concrete_wall_008"
+    },
+    "rust": {
+      "id": "rust_coarse_01"
+    },
+    "burlap": {
+      "id": "hessian_230",
+      "tiers": [
+        "1k"
+      ]
+    },
+    "leather": {
+      "id": "brown_leather",
+      "tiers": [
+        "1k"
+      ]
+    }
+  },
+  "skies": {
+    "golden": {
+      "id": "golden_gate_hills"
+    },
+    "forest": {
+      "id": "misty_pines"
+    },
+    "canyon": {
+      "id": "valley_of_desolation"
+    },
+    "misty": {
+      "id": "kloofendal_misty_morning"
+    },
+    "cave": {
+      "id": "small_cave",
+      "background": false
+    }
+  }
+}
