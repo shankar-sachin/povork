@@ -125,7 +125,7 @@
     const core = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false }));
     core.scale.set(1.5, squash, 0.6);
     g.add(core);
-    g.add(glow(color, r * halo, 0.55));
+    if (halo > 0) g.add(glow(color, r * halo, 0.55)); // no halo: a hard slit that stays a slit in Ink
     g.userData.core = core;
     return g;
   }
@@ -516,7 +516,11 @@
         sack.put(blob(mat, 0.19, 0.24, 0.17, 9, 0.16), -0.14, 0.02, -0.25);
         // two pale slits under the brim
         const eyes = mass(rig, 'Head');
-        for (const s of [-1, 1]) eyes.put(eye(0xeaf0ff, 0.015, 0.36, 6), 0.045 * s, 0.07, 0.218).rotation.z = -0.22 * s * rig.side;
+        for (const s of [-1, 1]) {
+          const e = eyes.put(eye(0xd2def8, 0.019, 0.24, 0), 0.047 * s, 0.07, 0.218);
+          e.rotation.z = 0.3 * s * rig.side; // outer ends up, inner ends down: a scowl
+          e.userData.core.scale.x = 2.0;
+        }
         // the stiletto: the one bright thing on him
         const blade = POV.characters.stiletto();
         blade.scale.setScalar(1.5);
