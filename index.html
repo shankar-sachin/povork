@@ -105,10 +105,11 @@
     import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
     import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
     import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+    import { Reflector } from 'three/addons/objects/Reflector.js';
 
     globalThis.THREE = Object.assign({}, THREE_NS, {
       EffectComposer, RenderPass, ShaderPass, GTAOPass, UnrealBloomPass, OutputPass, SMAAPass,
-      RGBELoader, GLTFLoader, SkeletonUtils, RoundedBoxGeometry, BufferGeometryUtils,
+      RGBELoader, GLTFLoader, SkeletonUtils, RoundedBoxGeometry, BufferGeometryUtils, Reflector,
     });
     if (globalThis.POV && globalThis.POV.resolveThree) globalThis.POV.resolveThree(globalThis.THREE);
   </script>

@@ -392,8 +392,23 @@
       }
       c.globalAlpha = 1;
     });
-    const glassM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: streaks, emissive: 0xffffff, emissiveMap: streaks, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.08 });
-    const glass = put(g, new THREE.PlaneGeometry(W, Hh), glassM, 0, cy, 0.06);
+    let glass;
+    if (THREE.Reflector) {
+      // a real mirror: the room is drawn again from the mirrored point of view, every frame
+      const dpr = Math.min(2, G.devicePixelRatio || 1);
+      const preset = POV.settings && POV.settings.preset ? POV.settings.preset() : 'high';
+      const res = Math.round(Math.min(preset === 'low' ? 512 : preset === 'medium' ? 768 : 1280, (G.innerWidth || 1280) * dpr * 0.75));
+      glass = new THREE.Reflector(new THREE.PlaneGeometry(W, Hh), { clipBias: 0.003, textureWidth: res, textureHeight: Math.round((res * Hh) / W), color: 0xe2e8ec });
+      glass.position.set(0, cy, 0.06);
+      g.add(glass);
+      // a faint sheen and old silvering on the glass, so it still reads as glass
+      const sheen = put(g, new THREE.PlaneGeometry(W, Hh), new THREE.MeshBasicMaterial({ map: streaks, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false }), 0, cy, 0.066);
+      sheen.castShadow = false;
+      sheen.userData.noShadowCast = true;
+    } else {
+      const glassM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: streaks, emissive: 0xffffff, emissiveMap: streaks, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.08 });
+      glass = put(g, new THREE.PlaneGeometry(W, Hh), glassM, 0, cy, 0.06);
+    }
     glass.userData.mirror = true;
     put(g, boxG(W + 0.1, Hh + 0.1, 0.06), dark, 0, cy, 0.02);
     // a molded frame: an outer roll and an inner bead
