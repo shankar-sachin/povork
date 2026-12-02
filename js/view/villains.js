@@ -524,7 +524,8 @@
         // the stiletto: the one bright thing on him
         const blade = POV.characters.stiletto();
         blade.scale.setScalar(1.5);
-        blade.traverse((o) => { if (o.isMesh) o.material = o.material.metalness > 0.75 ? new THREE.MeshBasicMaterial({ color: 0xaab6c4, fog: false }) : mat; });
+        const bright = new THREE.MeshBasicMaterial({ color: 0xc2cedc, fog: false }), dull = new THREE.MeshBasicMaterial({ color: 0x59636e, fog: false });
+        blade.traverse((o) => { if (o.isMesh) o.material = o.userData.blade ? bright : dull; }); // the needle shines, the hilt only just shows
         const hand = new THREE.Group();
         blade.position.y = 0.16;
         hand.add(blade);

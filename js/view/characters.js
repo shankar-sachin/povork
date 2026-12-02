@@ -451,19 +451,49 @@
   // =====================================================================================
   // THIEF: gaunt, hooded, silent. Lumpy loot sack, stiletto, darting eyes.
   // =====================================================================================
+  // A real stiletto: a long needle of a blade with a diamond cross-section, a short crossguard
+  // with ball ends, and a turned steel grip ending in a ball pommel. Blade along +y, grip below.
   function stiletto() {
     const THREE = T();
     const g = group();
-    const steel = mat(0xc9d2d8, { m: 0.8, r: 0.25 });
-    const s = new THREE.Shape();
-    s.moveTo(-0.018, 0);
-    s.lineTo(0.018, 0);
-    s.lineTo(0, 0.34);
-    s.lineTo(-0.018, 0);
-    g.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 }), steel, 0, 0.02, -0.003));
-    g.add(mesh(new THREE.BoxGeometry(0.11, 0.02, 0.025), mat(0x8b7a3a, { m: 0.7, r: 0.35 }), 0, 0.01, 0));
-    g.add(mesh(new THREE.CylinderGeometry(0.016, 0.014, 0.11, 12), mat(0x1e1a1a), 0, -0.055, 0));
-    g.add(mesh(new THREE.IcosahedronGeometry(0.02, 1), mat(0x8b7a3a, { m: 0.7, r: 0.35 }), 0, -0.115, 0));
+    const steel = mat(0xd3dbe2, { m: 0.6, r: 0.24, flat: true }); // not fully metallic: caves have little to reflect
+    const hilt = mat(0x9aa3ab, { m: 0.55, r: 0.38 });
+    // blade: four flat faces tapering to a point, a little wider than it is thick
+    const bladeGeo = new THREE.CylinderGeometry(0.0006, 0.0105, 0.3, 4, 1);
+    bladeGeo.rotateY(Math.PI / 4);
+    bladeGeo.translate(0, 0.15, 0);
+    const blade = mesh(bladeGeo, steel, 0, 0.012, 0);
+    blade.scale.z = 0.62;
+    blade.userData.blade = true;
+    g.add(blade);
+    // ricasso: the short square shoulder where the blade leaves the guard
+    const ric = mesh(new THREE.BoxGeometry(0.017, 0.016, 0.011), steel, 0, 0.012, 0);
+    ric.userData.blade = true;
+    g.add(ric);
+    // crossguard: a flattened bar with a collar and a ball at each end
+    const bar = mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.07, 14), hilt, 0, 0, 0);
+    bar.rotation.z = Math.PI / 2;
+    bar.scale.z = 1.5;
+    g.add(bar);
+    const block = mesh(new THREE.SphereGeometry(0.012, 16, 10), hilt, 0, 0, 0);
+    block.scale.set(1.25, 0.62, 1.0);
+    g.add(block);
+    for (const s of [-1, 1]) {
+      const collar = mesh(new THREE.TorusGeometry(0.0062, 0.0022, 8, 16), hilt, 0.036 * s, 0, 0);
+      collar.rotation.y = Math.PI / 2;
+      g.add(collar);
+      g.add(mesh(new THREE.SphereGeometry(0.0085, 14, 10), hilt, 0.045 * s, 0, 0));
+    }
+    // grip: turned on a lathe, swelling and narrowing, then a ball pommel with a button
+    const profile = [
+      [0.0, 0.0], [0.0118, -0.004], [0.0112, -0.012], [0.0078, -0.02], // flare under the guard
+      [0.0072, -0.03], [0.0092, -0.034], [0.0092, -0.037], [0.0076, -0.04], // first ring
+      [0.0074, -0.052], [0.0096, -0.056], [0.0096, -0.059], [0.0078, -0.062], // second ring
+      [0.0076, -0.072], [0.0098, -0.076], [0.0092, -0.08], [0.0058, -0.084], // third ring, then the neck
+      [0.0056, -0.087], [0.0098, -0.091], [0.0118, -0.097], [0.0112, -0.104], [0.0072, -0.109], // pommel
+      [0.0062, -0.111], [0.0062, -0.114], [0.0, -0.1155], // button
+    ].map(([r, y]) => new THREE.Vector2(r, y)).reverse(); // bottom to top, so the faces point outward
+    g.add(mesh(new THREE.LatheGeometry(profile, 20), hilt, 0, 0, 0));
     g.userData.kind = 'stiletto';
     return g;
   }
