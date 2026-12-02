@@ -6,9 +6,9 @@ and click objects to examine them.
 
 ## Run it
 
-Open `index.html` in a browser. There's no build step and no server needed. The page
-loads Three.js r160 from unpkg, so the 3D view needs an internet connection; the text game
-works without it.
+Open `index.html` in a browser. There's no build step and no server needed. Three.js r160 loads
+from unpkg, so the 3D view needs an internet connection; the text game works without it, and
+everything else (story file, textures, skies) ships in the repo.
 
 If your browser refuses something over `file://`, serve the folder instead:
 
@@ -16,28 +16,55 @@ If your browser refuses something over `file://`, serve the folder instead:
 npx serve .        # or: python3 -m http.server
 ```
 
-Useful URL options: `?seed=42` makes the dice repeatable (handy for bug reports), and
-`?shots` keeps WebGL frames readable for screenshot tests.
+URL options: `?seed=42` makes the dice repeatable, `?gfx=low|medium|high|ultra` forces a
+graphics preset, and `?shots` keeps WebGL frames readable for screenshot tests.
 
 ## How it works
 
-The game logic isn't a re-implementation. `js/zmachine.js` is a small Z-machine (version
-3) interpreter, and it runs the original Zork I story file (release 119) that Microsoft
-released under the MIT License. So the map, parser, puzzles, timers, thief, combat, scoring,
-death and resurrection are the original ones, byte for byte.
-
-On top of that:
+The game logic isn't a re-implementation. `js/zmachine.js` is a small Z-machine (version 3)
+interpreter, and it runs the original Zork I story file (release 119), which Microsoft released
+under the MIT License. So the map, parser, puzzles, timers, thief, combat, scoring, death and
+resurrection are the original ones, byte for byte. The 3D view only reads the game's memory.
 
 | File | Job |
 |---|---|
-| `js/world.js` | Reads the live game memory: current room, exits (including doors and conditional exits), visible objects, light, inventory. |
-| `js/data/rooms3d.js` | Pure data: how each room looks (shape, colours, props). Rooms not listed fall back to keyword defaults. Edit this to restyle rooms. |
-| `js/view/renderer.js` | Builds each room in Three.js: walls with doorways cut where the exits are, glowing clickable exit markers, objects, lighting and darkness. |
-| `js/view/characters.js` | The troll, thief, cyclops, bat, spirits, songbird and grue: jointed low-poly figures with idle animation. |
-| `js/view/props.js` | Room dressing and object meshes (lantern, sword, trophy case, boat, mailbox, grating, trap door...). |
-| `js/view/ui.js` | Text log, prompt, status bar, save slots, the minimap and the grue death sequence. |
+| `js/world.js` | Reads live game memory: room, exits (doors, conditional exits), visible objects, light, inventory. |
+| `js/data/rooms3d.js` | Pure data: each room's shape, mood, materials and props. Edit this to restyle rooms. |
+| `js/view/renderer.js` | Builds each room: textured walls with doorways cut for the exits, clickable exit markers, lighting, sky, fog, shadows and the post-processing chain. |
+| `js/view/nature.js` | Wind-blown grass, bark-and-leaf trees, water, particles (dust, mist, embers...) and light shafts. |
+| `js/view/props.js` | Room dressing and object meshes (house, dam, temple, lantern, sword, trophy case, boat...). |
+| `js/view/characters.js` | The troll, thief, cyclops, bat, spirits, songbird and grue: jointed figures with idle animation. |
+| `js/view/settings.js` | Graphics presets, the individual switches, hardware detection and the Auto governor. |
+| `js/view/assets.js` | Loads the CC0 texture and sky bundles from `assets/` on demand. |
+| `js/view/ui.js` | Text log, prompt, status bar, save slots, minimap, settings panel and the grue death sequence. |
+| `tools/fetch_assets.py` | Downloads the Poly Haven textures and skies listed in `assets/manifest.json` and wraps them for the browser. |
 | `tools/gallery.html` | Turntable viewer for the character models. |
-| `tools/embed-story.js` | Regenerates `story/zork1.z3.js` (the story file as base64, so `file://` works). |
+
+## Graphics
+
+Real photo-scanned textures and HDR skies (CC0, from Poly Haven) at 2K and 1K, image-based
+lighting, soft shadows, ambient occlusion, bloom, anti-aliasing and a colour grade per room.
+
+The **Graphics** button opens the settings:
+
+- **Auto** (default) reads your GPU, memory and screen, picks a preset, then keeps watching the
+  frame rate: it steps down a level if things stay under 45 fps and back up when there's headroom.
+- **Low / Medium / High / Ultra** presets.
+- Individual switches: texture resolution, render scale, shadows and their detail, ambient
+  occlusion, bloom, anti-aliasing, colour grading, film grain, foliage density, particles and sky
+  resolution. Settings are remembered between visits.
+
+Every room has a **mood** that sets its light, fog, colour grade, particles and ambient sound:
+
+- Golden hour around the house.
+- Misty forest.
+- Hard canyon sun and cold river spray.
+- Dusty cellars.
+- Cold fluorescent light at the dam.
+- Warm light shafts and incense in the temple.
+- Embers and red light in Hades.
+- **Eerie** and **dread** where the original gets creepy: the troll and cyclops rooms, the maze,
+  the coal mine, the bat room, the studio and the gates of Hades.
 
 ## Playing
 
@@ -46,14 +73,14 @@ On top of that:
   `brief`, `score`, and so on.
 - Drag the view to look around, or press Left/Right while the prompt is empty.
 - Click a glowing doorway to walk through it. Click an object to examine it.
-- **Save / Load** buttons (or typing `save` / `restore`) use the selected slot in browser
-  storage. If storage is blocked (private windows, some embedded browsers), saving shows a
-  code to copy, and loading asks you to paste it back.
+- **Save / Load** use the selected slot in browser storage. If storage is blocked, saving shows a
+  code to copy and loading asks you to paste it back.
 - **Map** shows the rooms you've visited, laid out from the real exits.
 - **Sound** turns on a generated ambient drone. It's off until you click it.
 
 ## Design choices
 
+- **Credit.** Forks must keep "Based on POVork by Sachin Shankar" (see `NOTICE`).
 - **Verbose by default.** The original starts in brief mode; POVork flips the game's own
   VERBOSE switch at startup, so `brief` and `superbrief` still work exactly as before.
 - **Randomness.** Each game rolls fresh dice, as the original does. `?seed=N` pins them.
@@ -68,17 +95,30 @@ On top of that:
 
 ```sh
 node tests/run.js              # scripted playthroughs against the real story file
-node tests/smoke.js            # headless browser: loads the page, plays, screenshots
+node tests/smoke.js            # headless browser: loads the page, plays, checks, screenshots
 ```
+
+`tests/scripts/walkthrough.txt` plays the whole game on a fixed seed, from West of House to the
+stone barrow: 350 of 350 points, rank of Master Adventurer, in 467 moves. Its checkpoints match
+the puzzle table in `docs/PROGRESSION.md`. The smoke test opens the page from `file://` and fails
+on page errors, textures that never load, a dark room that renders bright, or a lit room that
+renders dark.
 
 ## Known gaps
 
-- Room looks are hand-tuned for the main areas; the rest use keyword defaults, so some
-  rooms look more generic than their descriptions.
-- Object placement is approximate: things sit on the floor in front of you, on the
-  trophy case shelves, or on the table/altar, but not always where the text puts them.
-- The river is drawn the same for every stretch.
-- Visual-only states (see above) rely on the game's wording and could miss an edge case.
+- **Characters.** The troll, thief, cyclops and the rest are my own designs built in code. They
+  have smooth, textured, physically based surfaces, but they won't look like sculpted film
+  creatures without hand-made models.
+- **Room looks.** Several rooms still share keyword-based looks (passages, caves, the river
+  stretches) instead of having bespoke ones.
+- **Object placement.** It's approximate: things sit on the floor in front of you, on the trophy
+  case shelves, or on the table or altar, not always exactly where the text puts them.
+- **Visual-only states.** The troll knocked out, the cyclops asleep and the draining reservoir are
+  inferred from the game's wording and could miss an edge case. They never affect the game.
+- **Auto quality.** The thresholds were tuned in a software renderer. Real-GPU feedback will tune
+  them further.
+- **Download size.** About 74 MB of textures and skies in the repo. The page only loads what the
+  current room and quality setting need.
 
 ## License
 
