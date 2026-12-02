@@ -1,12 +1,15 @@
-# POVork
+# POVork (Inkwell)
 
 An unofficial first-person 3D port of Zork I that you play in the browser. You still type
 commands into the parser, but you also see every room in 3D, can click doorways to walk,
-and click objects to examine them.
+and click objects to examine them. It now lives inside **Inkwell**, a small library of classic
+text adventures: Zork I, II and III, each with a 3D map of the game, and Zork I with the full
+3D view and roleplay mode.
 
 ## Run it
 
-Open `index.html` in a browser. There's no build step and no server needed. Three.js r160 loads
+Open `index.html` in a browser for the Inkwell homepage, or go straight to a game with
+`play.html?game=zork1` (or `zork2`, `zork3`). There's no build step and no server needed. Three.js r160 loads
 from unpkg, so the 3D view needs an internet connection; the text game works without it, and
 everything else (story file, textures, skies) ships in the repo.
 
@@ -16,8 +19,29 @@ If your browser refuses something over `file://`, serve the folder instead:
 npx serve .        # or: python3 -m http.server
 ```
 
-URL options: `?seed=42` makes the dice repeatable, `?gfx=low|medium|high|ultra` forces a
-graphics preset, and `?shots` keeps WebGL frames readable for screenshot tests.
+URL options for `play.html`: `?game=zork1|zork2|zork3` picks the game, `?view=map` opens on the
+map, `?resume=1` loads your newest save, `?seed=42` makes the dice repeatable,
+`?gfx=low|medium|high|ultra` forces a graphics preset, `?style=ink|realistic` forces a look, and
+`?shots` keeps WebGL frames readable for screenshot tests.
+
+## The map
+
+The **3D / Map** switch in the toolbar swaps the 3D view for a map of the whole game, built from
+the story file's own exits (`js/view/atlas.js`). It's a 3D grid of room names: north, south,
+east and west spread rooms across a level, up and down stack the levels, so the surface sits on
+top and the dungeon hangs beneath it. Drag to orbit, right-drag to pan, scroll to zoom, click a
+room next to yours to walk there. Rooms you've been to are bright, the rest are dashed, and you
+can hide those. Rooms joined only by exits the game decides as you play (magic, the carousel)
+can't be placed from the file alone, so they appear as separate islands beside the main map.
+
+## Zork II and III
+
+Both run their original story files (Zork II release 63, Zork III release 25), from the same
+2025 MIT release as Zork I. `js/data/games.js` holds each game's numbers (which attribute means
+"invisible", which variable means "lit"), which Infocom's compiler assigned per game; Zork II's
+and III's were read from the assembler sources Microsoft published with them and checked
+against the running games. Text and map work fully. Their 3D rooms are generic for now (the
+hand-built rooms, creatures and items are Zork I's), and roleplay mode is meant for Zork I.
 
 ## How it works
 
@@ -42,7 +66,11 @@ resurrection are the original ones, byte for byte. The 3D view only reads the ga
 | `js/view/human.js` | Loads the rigged body and poses it in code (bones, arm aiming, props that ride on bones). |
 | `js/view/settings.js` | Graphics presets, the individual switches, hardware detection and the Auto governor. |
 | `js/view/assets.js` | Loads the CC0 texture and sky bundles from `assets/` on demand. |
-| `js/view/ui.js` | Text log, prompt, status bar, the Saves panel and autosave, minimap, settings panel and the grue death sequence. |
+| `index.html`, `css/home.css` | The Inkwell homepage: the game library, the ways to play, credits. Images in `assets/home/`, captured from the game itself. |
+| `play.html` | The game page (was `index.html`). |
+| `js/data/games.js` | The games: story files, titles, and each game's attribute and variable numbers. |
+| `js/view/atlas.js` | The 3D map of the whole game. |
+| `js/view/ui.js` | Text log, prompt, status bar, the Saves panel and autosave, the 3D/Map switch, settings panel and the grue death sequence. |
 | `tools/fetch_assets.py` | Downloads the Poly Haven textures and skies listed in `assets/manifest.json` and wraps them for the browser. |
 | `js/view/roleplay.js` | Roleplay mode: third-person adventurer, WASD, context actions, subtitles. |
 | `tools/convert_fbx.js` | Converts a rigged FBX character to an embedded glTF using Three.js in headless Chromium. |

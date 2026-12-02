@@ -585,6 +585,7 @@
     setTimeout(() => $('#view-tip').classList.add('gone'), 15000);
 
     roleplay = new POV.Roleplay({ zm, world, run, view: () => view });
+    if (!GAME.rooms3d) $('#btn-rp').hidden = true; // roleplay is built for Zork I's rooms for now
     $('#btn-rp').addEventListener('click', () => {
       if (viewMode === 'map') setViewMode('3d');
       const on = roleplay.toggle();

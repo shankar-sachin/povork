@@ -1,0 +1,202 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Sachin Shankar. Part of POVork; see LICENSE and NOTICE. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inkwell · Classic text adventures, drawn in ink</title>
+  <meta name="description" content="Play Zork I, II and III in your browser: the original story files, with a 3D view drawn in ink, a full map, and a roleplay mode." />
+  <meta name="theme-color" content="#0b0e11" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4C24 18 14 28 14 40a18 18 0 0 0 36 0C50 28 40 18 32 4z' fill='%23f0c46a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/home.css" />
+</head>
+<body>
+  <a class="skip" href="#games">Skip to the games</a>
+
+  <header class="nav">
+    <a class="brand" href="./" aria-label="Inkwell home">
+      <svg class="drop" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C24 18 14 28 14 40a18 18 0 0 0 36 0C50 28 40 18 32 4z" /><path class="shine" d="M24 40a9 9 0 0 0 7 9" /></svg>
+      <span>Inkwell</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#games">Games</a>
+      <a href="#modes">How it plays</a>
+      <a href="#locals">The locals</a>
+      <a href="#credits">Credits</a>
+    </nav>
+    <a class="btn btn-small" href="play.html?game=zork1">Play Zork I</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="hero-art" src="assets/home/hero.jpg" alt="West of House at dusk, drawn in ink: the boarded white house, the mailbox, the forest behind." />
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">Text adventures, redrawn</p>
+        <h1>You are standing in an open field west of a white house.</h1>
+        <p class="lede">Play the original Zork trilogy in your browser. The real story files, every word and puzzle intact, now with a 3D view drawn in ink, a full map, and a mode where you walk the dungeon yourself.</p>
+        <div class="actions">
+          <a class="btn" href="play.html?game=zork1">Start Zork I</a>
+          <a class="btn btn-ghost" href="#games">Browse the library</a>
+        </div>
+        <p class="fineprint">No account, no install, nothing tracked. Saves stay in your browser.</p>
+      </div>
+    </section>
+
+    <section id="games" class="section">
+      <header class="section-head">
+        <p class="eyebrow">The library</p>
+        <h2>Three games, one underground empire</h2>
+        <p>Infocom's Zork trilogy, released by Microsoft under the MIT License in 2025, running in Inkwell's own interpreter.</p>
+      </header>
+      <div class="cards">
+        <article class="card" data-game="zork1">
+          <a class="card-art" href="play.html?game=zork1" tabindex="-1" aria-hidden="true">
+            <img src="assets/home/zork1.jpg" alt="" loading="lazy" />
+            <span class="badge badge-full">Full 3D</span>
+            <span class="year">1980</span>
+          </a>
+          <div class="card-body">
+            <h3>Zork I</h3>
+            <p class="sub">The Great Underground Empire</p>
+            <p>A white house, a mailbox, a trap door under the rug, and below it a dark world of trolls, thieves and treasure. The one that started it all.</p>
+            <ul class="chips" aria-label="Ways to play"><li>Text</li><li>3D</li><li>Map</li><li>Roleplay</li></ul>
+            <p class="resume" hidden></p>
+            <div class="actions">
+              <a class="btn" href="play.html?game=zork1">Play</a>
+              <a class="btn btn-ghost" href="play.html?game=zork1&amp;view=map">Open the map</a>
+            </div>
+          </div>
+        </article>
+        <article class="card" data-game="zork2">
+          <a class="card-art card-art-map" href="play.html?game=zork2&amp;view=map" tabindex="-1" aria-hidden="true">
+            <img src="assets/home/zork2.jpg" alt="" loading="lazy" />
+            <span class="badge">Early access</span>
+            <span class="year">1981</span>
+          </a>
+          <div class="card-body">
+            <h3>Zork II</h3>
+            <p class="sub">The Wizard of Frobozz</p>
+            <p>Deeper underground: a carousel room, a dragon, a princess, a bank you have to rob, and a wizard who will not stop casting spells on you.</p>
+            <ul class="chips" aria-label="Ways to play"><li>Text</li><li>Map</li><li class="soon">3D, early</li></ul>
+            <p class="resume" hidden></p>
+            <div class="actions">
+              <a class="btn" href="play.html?game=zork2">Play</a>
+              <a class="btn btn-ghost" href="play.html?game=zork2&amp;view=map">Open the map</a>
+            </div>
+          </div>
+        </article>
+        <article class="card" data-game="zork3">
+          <a class="card-art card-art-map" href="play.html?game=zork3&amp;view=map" tabindex="-1" aria-hidden="true">
+            <img src="assets/home/zork3.jpg" alt="" loading="lazy" />
+            <span class="badge">Early access</span>
+            <span class="year">1982</span>
+          </a>
+          <div class="card-body">
+            <h3>Zork III</h3>
+            <p class="sub">The Dungeon Master</p>
+            <p>The final test. An endless stair, a royal museum, a sea you cannot cross, and a mysterious old man who knows more than he says.</p>
+            <ul class="chips" aria-label="Ways to play"><li>Text</li><li>Map</li><li class="soon">3D, early</li></ul>
+            <p class="resume" hidden></p>
+            <div class="actions">
+              <a class="btn" href="play.html?game=zork3">Play</a>
+              <a class="btn btn-ghost" href="play.html?game=zork3&amp;view=map">Open the map</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="modes" class="section">
+      <header class="section-head">
+        <p class="eyebrow">How it plays</p>
+        <h2>Four ways into the dark</h2>
+        <p>Switch any time. They are all the same game underneath, so a move in one is a move in all of them.</p>
+      </header>
+      <div class="modes">
+        <figure class="mode">
+          <img src="assets/home/mode-text.jpg" alt="The game's text: the mailbox, the leaflet, the forest path, and a prompt waiting for a command." loading="lazy" />
+          <figcaption><h3>Text</h3><p>The original parser and the original words. Type anything you like: <kbd>open mailbox</kbd>, <kbd>kill troll with sword</kbd>, <kbd>xyzzy</kbd>.</p></figcaption>
+        </figure>
+        <figure class="mode">
+          <img src="assets/home/mode-3d.jpg" alt="The Troll Room in ink: a horned silhouette with burning eyes, leaning on a great axe." loading="lazy" />
+          <figcaption><h3>3D, in ink</h3><p>Every room of Zork I built in 3D and drawn like a graphic novel, or switch to Realistic. Click a doorway to walk through it.</p></figcaption>
+        </figure>
+        <figure class="mode">
+          <img src="assets/home/mode-map.jpg" alt="The 3D map: room names on a grid, the house above and the cellar below, joined by passages, with the player's room lit gold." loading="lazy" />
+          <figcaption><h3>Map, in 3D</h3><p>Every room as a point on a 3D grid, built from the game's own exits: the surface on top, the dungeon stacked beneath. Spin it around, see where you have been, and click a room next to yours to walk there.</p></figcaption>
+        </figure>
+        <figure class="mode">
+          <img src="assets/home/mode-roleplay.jpg" alt="Roleplay mode: the adventurer stands before the great gilt mirror and sees himself reflected." loading="lazy" />
+          <figcaption><h3>Roleplay</h3><p>Put the keyboard parser away and walk the adventurer yourself: WASD to move, E to use, F for everything else.</p></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="locals" class="section">
+      <header class="section-head">
+        <p class="eyebrow">The locals</p>
+        <h2>They have been waiting for you</h2>
+        <p>Zork I's three great villains, drawn as shapes in the dark: you see the outline and the eyes, and the game tells you the rest.</p>
+      </header>
+      <div class="locals">
+        <figure><img src="assets/home/troll.jpg" alt="The troll: a hunched horned brute with ember eyes and a great axe." loading="lazy" /><figcaption><strong>The troll</strong> guards the passage west of the cellar, and he does not move aside for anyone.</figcaption></figure>
+        <figure><img src="assets/home/thief.jpg" alt="The thief: a tall hooded figure with clawed hands and a single bright blade." loading="lazy" /><figcaption><strong>The thief</strong> wanders the whole dungeon, and anything you leave lying around is his.</figcaption></figure>
+        <figure><img src="assets/home/cyclops.jpg" alt="The cyclops: a four-meter giant with one glowing slit-pupiled eye." loading="lazy" /><figcaption><strong>The cyclops</strong> blocks the stairs. He is hungry, and he likes people.</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="section next">
+      <header class="section-head">
+        <p class="eyebrow">What's next</p>
+        <h2>The library is just getting started</h2>
+      </header>
+      <ol class="roadmap">
+        <li><strong>Zork II and III in 3D.</strong> Their rooms, creatures and treasures, drawn the way Zork I's are.</li>
+        <li><strong>Roleplay for the whole trilogy.</strong> Walk the wizard's domain and the Dungeon Master's halls yourself.</li>
+        <li><strong>More classic adventures.</strong> Inkwell's interpreter runs Infocom-era story files; more games will join the shelf as their rights allow.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer id="credits" class="footer">
+    <div class="footer-brand">
+      <svg class="drop" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C24 18 14 28 14 40a18 18 0 0 0 36 0C50 28 40 18 32 4z" /></svg>
+      <div>
+        <strong>Inkwell</strong>
+        <p>Based on POVork by Sachin Shankar (<a href="https://github.com/shankar-sachin/povork">https://github.com/shankar-sachin/povork</a>). Free software under the GNU GPL v3 or later; see <a href="LICENSE">LICENSE</a> and <a href="NOTICE">NOTICE</a>.</p>
+      </div>
+    </div>
+    <div class="footer-credits">
+      <p><strong>The games.</strong> Zork I, II and III, &copy; 2025 Microsoft, released under the MIT License. "Zork" is a trademark of its owner; Inkwell is an unofficial fan project and is not affiliated with or endorsed by Microsoft or Activision.</p>
+      <p><strong>The art.</strong> Textures, skies and models from Poly Haven (CC0). The adventurer from the Microsoft Rocketbox Avatar Library (MIT). Rendered with Three.js (MIT). Everything else drawn in code. Full details in <a href="THIRD_PARTY_LICENSES.md">THIRD_PARTY_LICENSES.md</a>.</p>
+    </div>
+  </footer>
+
+  <script src="js/data/games.js"></script>
+  <script>
+    // "Continue where you left off": the newest save for each game, from this browser's storage.
+    (function () {
+      'use strict';
+      var prefixes = { zork1: 'povork.save.', zork2: 'inkwell.zork2.save.', zork3: 'inkwell.zork3.save.' };
+      var ls;
+      try { ls = window.localStorage; ls.length; } catch (e) { return; }
+      document.querySelectorAll('.card[data-game]').forEach(function (card) {
+        var pre = prefixes[card.dataset.game], best = null;
+        for (var i = 0; i < ls.length; i++) {
+          var k = ls.key(i);
+          if (!k || k.indexOf(pre) !== 0 || k.slice(-5) !== '.meta') continue;
+          try { var m = JSON.parse(ls.getItem(k)); if (m && (!best || m.when > best.when)) best = m; } catch (e) { /* skip */ }
+        }
+        if (!best) return;
+        var p = card.querySelector('.resume');
+        p.hidden = false;
+        p.textContent = 'Your last save: ' + (best.room || 'somewhere') + ', ' + best.score + ' points in ' + best.moves + ' moves.';
+        var play = card.querySelector('.actions .btn');
+        play.textContent = 'Continue';
+        play.href = 'play.html?game=' + card.dataset.game + '&resume=1';
+      });
+    })();
+  </script>
+</body>
+</html>
