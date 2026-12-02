@@ -558,10 +558,21 @@
       document.body.classList.toggle('mapmode', mode === 'map');
       if (mode === 'map') {
         if (roleplay && roleplay.active) { roleplay.toggle(); $('#btn-rp').textContent = 'Roleplay'; }
-        const fresh = !atlas;
-        if (!atlas) atlas = new POV.Atlas(box, world, { visited: minimap.visited, start: firstRoom, onWalk: (dir) => run(dir) });
-        // first time: close in on where you are; Whole map gives the overview
-        requestAnimationFrame(() => { if (fresh) { atlas.zoom = 0.75; atlas.drawn = false; } atlas.setCurrent(zm.global(0)); if (fresh) atlas.center(zm.global(0)); });
+        // the map is a 3D scene too, so it waits for Three.js like the view does
+        POV.threeReady.then(() => {
+          if (viewMode !== 'map') return;
+          if (!atlas) {
+            try {
+              atlas = new POV.Atlas(box, world, { visited: minimap.visited, start: firstRoom, onWalk: (dir) => run(dir), preserve: new URLSearchParams(location.search).has('shots') });
+            } catch (e) {
+              console.error(e);
+              box.textContent = 'The map could not start (' + e.message + ').';
+              return;
+            }
+          }
+          atlas.setCurrent(zm.global(0));
+          atlas.draw();
+        });
       }
       if (view) {
         view.paused = mode === 'map';
@@ -585,8 +596,11 @@
     {
       let saved = null;
       try { saved = G.localStorage.getItem('inkwell.viewmode'); } catch (e) { /* none */ }
-      const want = new URLSearchParams(location.search).get('view') || saved;
+      const qs = new URLSearchParams(location.search);
+      const want = qs.get('view') || saved;
       if (want === 'map') setViewMode('map');
+      // play.html?game=...&resume=1 (the homepage's Continue button): pick up from the newest save
+      if (qs.has('resume')) { const latest = listSaves()[0]; if (latest) loadGame(latest.id); }
     }
     input.focus();
   }

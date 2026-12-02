@@ -86,6 +86,10 @@ body {
 .atlas-you { color: #14110a; background: var(--accent); border-radius: 8px; padding: 0 6px; font-size: 11px; }
 .atlas-new { color: var(--dim); border: 1px dashed #3f5562; border-radius: 8px; padding: 0 6px; font-size: 11px; }
 .atlas-hint { color: var(--accent); }
+.atlas-lv { color: var(--echo); border: 1px solid #2f4a52; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.atlas-count { margin-top: 4px; color: #6f838c; }
+.atlas-help { position: absolute; left: 12px; bottom: 12px; font-size: 11px; color: #6f838c; pointer-events: none; max-width: calc(100% - 460px); }
+@media (max-width: 900px) { .atlas-help { display: none; } }
 body.mapmode #view-tip, body.mapmode #grue-warn { display: none; }
 @media (max-width: 700px) { .atlas-bar { max-width: calc(100% - 24px); top: 46px; } }
 
