@@ -9,9 +9,10 @@ game, and Zork I with its villains and roleplay mode.
 ## Run it
 
 Open `index.html` in a browser for the Inkwell homepage, or go straight to a game with
-`play.html?game=zork1` (or `zork2`, `zork3`). There's no build step and no server needed. Three.js r160 loads
-from unpkg, so the 3D view needs an internet connection; the text game works without it, and
-everything else (story file, textures, skies) ships in the repo.
+`play.html?game=zork1` (or `zork2`, `zork3`). There's no build step and no server needed. Everything ships in
+the repo, including Three.js r160 (in `vendor/three`), so the site never sends a visitor's
+browser to a third-party server. The one exception: opened straight from `file://`, browsers
+refuse local module files, so the 3D view fetches Three.js from unpkg instead.
 
 If your browser refuses something over `file://`, serve the folder instead:
 

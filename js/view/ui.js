@@ -90,7 +90,7 @@
     const history = [];
     let hIndex = 0;
 
-    // The 3D view starts once Three.js (loaded as modules from unpkg) is ready. The text game
+    // The 3D view starts once Three.js (loaded as modules from vendor/three) is ready. The text game
     // doesn't wait for it: you can play immediately, and the view joins in a moment later.
     function attachView() {
       try {

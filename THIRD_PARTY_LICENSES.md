@@ -41,9 +41,13 @@ The license covers the code only. "Zork" is a trademark of its owner and is not 
 here; this project is unofficial, uses its own name, and mentions Zork only to say what it
 is a port of.
 
-## Three.js (loaded at runtime from unpkg, not bundled)
+## Three.js (vendor/three)
 
 three.js r160, MIT License, Copyright © 2010-2023 three.js authors. <https://github.com/mrdoob/three.js>
+`vendor/three` holds an unmodified copy of `build/three.module.js` and the add-ons the game
+imports from `examples/jsm`, with the license in `vendor/three/LICENSE`. They are served from
+the site itself so no visitor data goes to a CDN; only when the page is opened from `file://`
+does it load the same files from unpkg.
 
 ## Textures, skies and 3D models (assets/)
 

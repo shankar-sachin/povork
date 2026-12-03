@@ -6,7 +6,8 @@
 // seed, and checks: no page errors, the 3D view started, textures loaded in each room, and the
 // dark cellar renders dark while lit rooms don't. Saves a screenshot per checkpoint.
 //
-// Needs Playwright (with Chromium) and network access to unpkg.com for Three.js.
+// Needs Playwright (with Chromium) and network access to unpkg.com: over file:// the page loads
+// Three.js from there (served over http it uses the copy in vendor/three).
 // Usage: node tests/smoke.js [outDir] [--gfx low|medium|high|ultra]
 'use strict';
 const path = require('path');

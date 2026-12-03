@@ -86,13 +86,16 @@
     window.POV = window.POV || {};
     POV.threeReady = new Promise((resolve) => { POV.resolveThree = resolve; });
   </script>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
+  <script>
+    // Three.js r160 ships in vendor/three, so a visitor's browser never contacts a third-party
+    // CDN. Over file:// browsers refuse local module files, so only then fall back to unpkg.
+    (function () {
+      var base = location.protocol === 'file:' ? 'https://unpkg.com/three@0.160.0/' : './vendor/three/';
+      var map = document.createElement('script');
+      map.type = 'importmap';
+      map.textContent = JSON.stringify({ imports: { three: base + 'build/three.module.js', 'three/addons/': base + 'examples/jsm/' } });
+      document.currentScript.after(map);
+    })();
   </script>
   <!-- Inline (not a .mjs file) because browsers refuse local module files opened from file:// -->
   <script type="module">

@@ -26,4 +26,4 @@ listed in THIRD_PARTY_LICENSES.md, which keeps its own license:
   - assets/: textures, skies and models from Poly Haven, CC0 1.0 (public domain dedication).
   - assets/models/adventurer.js: from the Microsoft Rocketbox Avatar Library, (c) 2020
     Microsoft, MIT License.
-  - Three.js (loaded at runtime from unpkg): MIT License.
+  - vendor/three: Three.js r160, MIT License (vendor/three/LICENSE).
